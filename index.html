@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laboratorio Virtual · Helicóptero de Papel</title>
+<meta name="description" content="Simulador del experimento del helicóptero de papel: arma tu diseño, suéltalo desde 2 metros y descubre cuánto tiempo vuela.">
+<meta name="theme-color" content="#0E2A47">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root{
+  --ink:#0E2A47; --ink2:#3B5573; --muted:#6B7F96; --line:#DCE4EE; --soft:#EEF3F9; --bg:#F4F7FB; --card:#fff;
+  --sun:#FF8A3D; --sun2:#FFB547; --sky:#3FA9F5; --ok:#1F9D6B; --bad:#D64545;
+  --r:16px; --shadow:0 6px 24px rgba(14,42,71,.08), 0 1px 3px rgba(14,42,71,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"Segoe UI",Roboto,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--sun2);outline-offset:2px}
+
+/* ---------- Encabezado ---------- */
+header{background:linear-gradient(120deg,#0E2A47 0%,#16467A 55%,#1E6BB8 100%);color:#fff;padding:18px 22px 20px;position:relative;overflow:hidden}
+header::after{content:"";position:absolute;right:-60px;top:-60px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(255,181,71,.35),transparent 70%)}
+.hwrap{max-width:1320px;margin:0 auto;display:flex;align-items:center;gap:14px;position:relative;z-index:1}
+.logo{width:48px;height:48px;border-radius:14px;background:#fff;display:grid;place-items:center;flex:none;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+header h1{margin:0;font-size:clamp(20px,3vw,28px);font-weight:800;letter-spacing:-.01em}
+header p{margin:2px 0 0;color:#CFE0F3;font-size:15px}
+.hbtn{margin-left:auto;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:8px 14px;white-space:nowrap}
+.hbtn:hover{background:rgba(255,255,255,.24)}
+
+main{max-width:1320px;margin:0 auto;padding:18px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px}
+@media (max-width:980px){main{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){main{padding:10px;gap:12px}.card{padding:14px}.hwrap{flex-wrap:wrap}.hbtn{margin-left:0}.go{min-width:0;font-size:18px}.choices button{font-size:13px;padding:8px 2px}}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:18px}
+h2{font-size:19px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.step{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;font-size:14px;font-weight:800;flex:none}
+
+/* ---------- Escena ---------- */
+.scene-card{padding:12px}
+.scene{position:relative;border-radius:12px;overflow:hidden;aspect-ratio:600/700;background:#BFE3FF}
+.scene canvas{width:100%;height:100%;display:block}
+.result{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;background:rgba(255,255,255,.96);border-radius:18px;padding:14px 22px;text-align:center;box-shadow:0 12px 40px rgba(14,42,71,.25);transition:transform .35s cubic-bezier(.2,1.4,.4,1),opacity .25s;min-width:220px}
+.result.show{transform:translate(-50%,-50%) scale(1);opacity:1}
+.result .big{font-size:46px;font-weight:900;color:var(--ink);line-height:1}
+.result .sub{color:var(--ink2);font-size:14px;margin-top:6px}
+.result .tag{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700}
+.tag.up{background:#E3F6EE;color:var(--ok)} .tag.down{background:#FDECEC;color:var(--bad)} .tag.rec{background:#FFF1DE;color:#B85A00}
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.go{flex:1;min-width:220px;background:linear-gradient(135deg,var(--sun),#FF5F3D);color:#fff;border:0;border-radius:14px;padding:16px 18px;font-size:20px;font-weight:800;box-shadow:0 8px 20px rgba(255,95,61,.35);transition:transform .1s,box-shadow .2s}
+.go:hover{transform:translateY(-1px);box-shadow:0 10px 26px rgba(255,95,61,.45)}
+.go:active{transform:translateY(1px)}
+.go:disabled{background:#B9C4D2;box-shadow:none;cursor:not-allowed}
+.seg{display:inline-flex;background:var(--soft);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;color:var(--ink2);border-radius:9px;padding:7px 12px;font-weight:600;font-size:14px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(14,42,71,.15)}
+.opts{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;align-items:center;color:var(--ink2);font-size:14px}
+.switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+.switch input{appearance:none;width:42px;height:24px;border-radius:999px;background:#C9D4E1;position:relative;transition:background .2s;cursor:pointer;margin:0}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.switch input:checked{background:var(--ok)}
+.switch input:checked::after{left:21px}
+.info{width:22px;height:22px;border-radius:50%;border:0;background:var(--soft);color:var(--ink2);font-weight:800;font-size:13px;display:inline-grid;place-items:center;flex:none;padding:0}
+.info:hover{background:#DCE7F5}
+
+/* ---------- Configuración ---------- */
+.cfg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:560px){.cfg{grid-template-columns:1fr}}
+.field{background:var(--soft);border-radius:12px;padding:10px 12px}
+.field .lbl{display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px;margin-bottom:8px}
+.choices{display:flex;gap:6px}
+.choices button{flex:1;border:2px solid transparent;background:#fff;border-radius:10px;padding:8px 4px;font-weight:700;color:var(--ink2);font-size:14px;line-height:1.15}
+.choices button small{display:block;font-weight:500;color:var(--muted);font-size:12px;margin-top:2px}
+.choices button[aria-pressed=true]{border-color:var(--ink);color:var(--ink);background:#fff;box-shadow:0 2px 8px rgba(14,42,71,.12)}
+.choices button.mid[aria-pressed=true]{border-color:var(--sun)}
+.preview-wrap{display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:center;margin-top:14px}
+@media (max-width:560px){.preview-wrap{grid-template-columns:1fr}.preview{width:200px;margin:0 auto}}
+.preview{background:linear-gradient(#F7FBFF,#E9F2FC);border-radius:12px;height:200px;max-width:100%}
+.preview canvas{width:100%;height:100%;display:block}
+.expect{border-radius:14px;padding:14px;background:linear-gradient(135deg,#0E2A47,#1E5A97);color:#fff}
+.expect .k{font-size:13px;color:#BFD6EE;display:flex;align-items:center;gap:6px}
+.expect .k .info{background:rgba(255,255,255,.18);color:#fff}
+.expect .v{font-size:40px;font-weight:900;line-height:1.05;margin:2px 0 6px}
+.expect .rg{font-size:14px;color:#E3EEF9}
+.bar95{position:relative;height:10px;border-radius:999px;background:rgba(255,255,255,.18);margin:10px 0 4px}
+.bar95 .fill{position:absolute;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,var(--sun2),var(--sun))}
+.bar95 .dot{position:absolute;top:-4px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#fff;border:3px solid var(--sun)}
+.scale{display:flex;justify-content:space-between;font-size:11px;color:#9FBCDB}
+.warn{margin-top:10px;background:#FFF4E5;color:#8A4B00;border-radius:10px;padding:8px 10px;font-size:14px;display:none}
+.warn.show{display:block}
+
+/* ---------- Pestañas ---------- */
+.full{grid-column:1/-1}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{border:0;background:var(--soft);color:var(--ink2);border-radius:999px;padding:9px 16px;font-weight:700;font-size:15px}
+.tabs button[aria-selected=true]{background:var(--ink);color:#fff}
+.panel{display:none}.panel.on{display:block;animation:fade .25s}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{border:0;border-radius:10px;padding:9px 14px;font-weight:700;background:var(--ink);color:#fff;font-size:14px}
+.btn.light{background:var(--soft);color:var(--ink)}
+.btn.orange{background:var(--sun);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.tablewrap{max-height:360px;overflow:auto;border-radius:12px;border:1px solid var(--line);margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:#F7FAFD;color:var(--ink2);font-weight:700;z-index:1}
+td.t{font-weight:800}
+.mini{display:inline-block;height:8px;border-radius:999px;background:linear-gradient(90deg,var(--sky),var(--ink));vertical-align:middle}
+.empty{color:var(--muted);text-align:center;padding:26px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:4px}
+@media (max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--soft);border-radius:12px;padding:10px 12px}
+.stat .k{font-size:13px;color:var(--ink2)} .stat .v{font-size:22px;font-weight:800}
+.note{font-size:14px;color:var(--ink2);background:var(--soft);border-radius:10px;padding:10px 12px;margin-top:10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid2 svg{max-width:440px;display:block;margin:0 auto}
+@media (max-width:800px){.grid2{grid-template-columns:1fr}}
+@media (max-width:600px){.eff{grid-template-columns:1fr 64px!important}.eff .track{grid-column:1/-1;grid-row:2}}
+.eff{display:grid;grid-template-columns:minmax(150px,230px) 1fr 86px;gap:10px;align-items:center;margin:9px 0;font-size:14px}
+.eff .track{position:relative;height:22px;background:var(--soft);border-radius:8px}
+.eff .track .mid{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:#B9C7D8}
+.eff .track .b{position:absolute;top:3px;bottom:3px;border-radius:6px}
+.eff .val{font-weight:800;text-align:right}
+.pill{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;margin-left:6px}
+.pill.y{background:#E3F6EE;color:var(--ok)} .pill.n{background:#EEF1F5;color:var(--muted)}
+.prog{height:14px;border-radius:999px;background:var(--soft);overflow:hidden;margin-top:12px}
+.prog div{height:100%;width:0;background:linear-gradient(90deg,var(--sky),var(--sun));transition:width .1s}
+.reto{border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px;cursor:pointer;background:#fff;text-align:left;width:100%;color:var(--ink)}
+.reto[aria-pressed=true]{border-color:var(--sun);box-shadow:0 4px 14px rgba(255,138,61,.18)}
+.reto b{font-size:16px}
+.reto span{display:block;color:var(--ink2);font-size:14px;margin-top:2px}
+.status{margin-top:12px;border-radius:12px;padding:12px 14px;background:var(--soft);font-weight:600}
+.status.win{background:#E3F6EE;color:var(--ok)}
+input[type=number]{font:inherit;width:100px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;color:var(--ink)}
+label.inl{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--ink2);font-weight:600}
+details{background:var(--soft);border-radius:12px;padding:10px 14px;margin-top:10px}
+details summary{font-weight:700;cursor:pointer}
+details p,details li{color:var(--ink2);font-size:15px}
+.eq{font-family:Consolas,"Courier New",monospace;font-size:13.5px;background:#fff;border-radius:8px;padding:10px;white-space:pre-wrap;color:var(--ink)}
+dialog{border:0;border-radius:18px;padding:0;max-width:460px;width:calc(100% - 32px);box-shadow:0 20px 60px rgba(14,42,71,.35)}
+dialog::backdrop{background:rgba(14,42,71,.45)}
+.dlg{padding:20px 22px}
+.dlg h3{margin:0 0 8px;font-size:19px}
+.dlg p{margin:0 0 10px;color:var(--ink2)}
+.dlg .close{margin-top:6px}
+.quick{margin-top:14px;background:var(--soft);border-radius:14px;padding:12px 14px}
+.qh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:15px;margin-bottom:8px}.qh span{color:var(--ink2);font-size:14px}
+.qlist{display:flex;gap:8px;flex-wrap:wrap}.qempty{color:var(--muted);font-size:14px}
+.chip{background:#fff;border-radius:12px;padding:6px 10px;font-size:13px;color:var(--ink2);box-shadow:0 1px 3px rgba(14,42,71,.1);line-height:1.2}.chip b{display:block;font-size:17px;color:var(--ink)}
+.chip.new{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+footer{max-width:1320px;margin:0 auto;padding:4px 18px 26px;color:var(--muted);font-size:13px;text-align:center}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hwrap">
+    <div class="logo" aria-hidden="true">
+      <svg width="34" height="34" viewBox="0 0 64 64"><path d="M32 22 L6 14 L8 22 Z" fill="#FF8A3D"/><path d="M32 22 L58 14 L56 22 Z" fill="#1E6BB8"/><rect x="27" y="22" width="10" height="30" rx="2" fill="#0E2A47"/><rect x="27" y="46" width="10" height="7" rx="2" fill="#8C99A8"/></svg>
+    </div>
+    <div>
+      <h1>Laboratorio Virtual: Helicóptero de Papel</h1>
+      <p>Arma tu helicóptero, suéltalo desde 2 metros y descubre cuánto tiempo vuela.</p>
+    </div>
+    <button class="hbtn" id="howBtn">¿Cómo funciona?</button>
+  </div>
+</header>
+
+<main>
+  <!-- ESCENA -->
+  <section class="card scene-card" aria-label="Escena de lanzamiento">
+    <div class="scene">
+      <canvas id="scene" aria-label="Animación de la caída del helicóptero desde 2 metros"></canvas>
+      <div class="result" id="result" aria-live="polite"></div>
+    </div>
+    <div class="controls">
+      <button class="go" id="goBtn">🚁 Soltar helicóptero</button>
+      <div class="seg" role="group" aria-label="Velocidad de la animación">
+        <button data-speed="0.4" aria-pressed="false">Cámara lenta</button>
+        <button data-speed="1" aria-pressed="true">Normal</button>
+        <button data-speed="3" aria-pressed="false">Rápido</button>
+      </div>
+    </div>
+    <div class="opts">
+      <label class="switch"><input type="checkbox" id="varOn" checked> Variación real</label>
+      <button class="info" data-info="variacion" aria-label="¿Qué es la variación real?">?</button>
+      <label class="switch"><input type="checkbox" id="cdOn" checked> Cuenta regresiva</label>
+    </div>
+  </section>
+
+  <!-- CONFIGURACIÓN -->
+  <section class="card" aria-label="Diseño del helicóptero">
+    <h2><span class="step">1</span> Arma tu helicóptero</h2>
+    <div class="cfg">
+      <div class="field">
+        <div class="lbl">Largo del ala <button class="info" data-info="ala" aria-label="Ayuda: largo del ala">?</button></div>
+        <div class="choices" data-k="ala">
+          <button data-v="5">5 cm<small>corta</small></button>
+          <button data-v="7.5" class="mid">7,5 cm<small>media ★</small></button>
+          <button data-v="10">10 cm<small>larga</small></button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="lbl">Largo del cuerpo <button class="info" data-info="cuerpo" aria-label="Ayuda: largo del cuerpo">?</button></div>
+        <div class="choices" data-k="cuerpo">
+          <button data-v="4">4 cm<small>corto</small></button>
+          <button data-v="6" class="mid">6 cm<small>medio ★</small></button>
+          <button data-v="8">8 cm<small>largo</small></button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="lbl">Ancho del cuerpo <button class="info" data-info="ancho" aria-label="Ayuda: ancho del cuerpo">?</button></div>
+        <div class="choices" data-k="ancho">
+          <button data-v="2">2 cm<small>angosto</small></button>
+          <button data-v="3" class="mid">3 cm<small>medio ★</small></button>
+          <button data-v="4">4 cm<small>ancho</small></button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="lbl">Tipo de papel <button class="info" data-info="papel" aria-label="Ayuda: tipo de papel">?</button></div>
+        <div class="choices" data-k="papel">
+          <button data-v="Bon">Bon<small>hoja de impresora</small></button>
+          <button data-v="Cartulina">Cartulina<small>más gruesa</small></button>
+        </div>
+      </div>
+      <div class="field" style="grid-column:1/-1">
+        <div class="lbl">Clip en la punta <button class="info" data-info="clip" aria-label="Ayuda: clip">?</button></div>
+        <div class="choices" data-k="clip">
+          <button data-v="NO">Sin clip</button>
+          <button data-v="SI">Con clip<small>le agrega peso</small></button>
+        </div>
+      </div>
+    </div>
+    <div class="warn" id="midWarn">★ Elegiste una medida media. Esas medidas <b>no se probaron</b> en el experimento: el tiempo es una <b>estimación</b>, entre lo que se midió con la medida corta y con la larga.</div>
+
+    <div class="preview-wrap">
+      <div class="preview"><canvas id="preview" aria-label="Dibujo del helicóptero elegido"></canvas></div>
+      <div class="expect">
+        <div class="k">Tiempo que debería volar <button class="info" data-info="esperado" aria-label="¿De dónde sale este tiempo?">?</button></div>
+        <div class="v" id="expV">—</div>
+        <div class="rg" id="expR">—</div>
+        <div class="bar95"><div class="fill" id="expFill"></div><div class="dot" id="expDot"></div></div>
+        <div class="scale"><span>1,0 s</span><span>1,5 s</span><span>2,0 s</span><span>2,5 s</span><span>3,0 s</span></div>
+      </div>
+    </div>
+    <div class="quick">
+      <div class="qh"><b>Tus últimos lanzamientos</b><span id="qAvg"></span></div>
+      <div id="qList" class="qlist"><span class="qempty">Aquí aparecerán tus tiempos. Prueba diseños distintos y compara.</span></div>
+    </div>
+  </section>
+
+  <!-- PESTAÑAS -->
+  <section class="card full">
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="mis">📋 Mis lanzamientos</button>
+      <button role="tab" aria-selected="false" data-tab="influye">📊 ¿Qué influye más?</button>
+      <button role="tab" aria-selected="false" data-tab="exp">🧪 Experimento completo</button>
+      <button role="tab" aria-selected="false" data-tab="retos">🏆 Retos</button>
+      <button role="tab" aria-selected="false" data-tab="costo">💲 Costo</button>
+      <button role="tab" aria-selected="false" data-tab="como">❓ ¿Cómo funciona?</button>
+    </div>
+
+    <!-- Mis lanzamientos -->
+    <div class="panel on" id="tab-mis">
+      <div class="stats">
+        <div class="stat"><div class="k">Lanzamientos</div><div class="v" id="sN">0</div></div>
+        <div class="stat"><div class="k">Promedio de este diseño</div><div class="v" id="sAvg">—</div></div>
+        <div class="stat"><div class="k">Récord (más tiempo)</div><div class="v" id="sRec">—</div></div>
+        <div class="stat"><div class="k">Diferencia entre lanzamientos iguales</div><div class="v" id="sSd">—</div></div>
+      </div>
+      <div class="row" style="margin-top:12px;justify-content:flex-end">
+        <button class="btn light" id="dlMine">⬇ Descargar en Excel</button>
+        <button class="btn light" id="clrMine">🗑 Borrar todo</button>
+      </div>
+      <div class="tablewrap"><table><thead><tr><th>#</th><th>Ala</th><th>Cuerpo</th><th>Ancho</th><th>Papel</th><th>Clip</th><th>Tiempo</th><th style="text-align:left">Comparación</th></tr></thead><tbody id="mineBody"></tbody></table></div>
+    </div>
+
+    <!-- Qué influye -->
+    <div class="panel" id="tab-influye">
+      <p style="margin-top:0;color:var(--ink2)">Resultados de los <b>96 lanzamientos reales</b> que hicimos (32 diseños distintos, cada uno 3 veces). Cada barra muestra cuántos segundos cambia, en promedio, el tiempo de vuelo al hacer ese cambio.</p>
+      <div id="effList"></div>
+      <div class="note">🟢 <b>Sí influye</b>: el cambio es lo bastante grande como para no deberse al azar. ⚪ <b>No se comprobó</b>: el cambio es tan pequeño que podría ser casualidad. <button class="info" data-info="significativo" aria-label="Más información">?</button></div>
+      <h3 style="margin:18px 0 6px">Cuando un cambio depende de otro</h3>
+      <p style="margin-top:0;color:var(--ink2)">Hay cambios cuyo resultado depende de otra decisión. Estos dos son los más fuertes:</p>
+      <div class="grid2">
+        <div><svg id="intAD" viewBox="0 0 360 230" width="100%" role="img" aria-label="Efecto del largo del ala según el papel"></svg><p class="note" style="margin-top:4px">Alargar el ala de 5 a 10 cm: con papel <b>Bon</b> suma <b>0,61 s</b>; con <b>cartulina</b>, solo <b>0,23 s</b>. El ala larga rinde mucho más con papel liviano.</p></div>
+        <div><svg id="intCD" viewBox="0 0 360 230" width="100%" role="img" aria-label="Efecto del ancho del cuerpo según el papel"></svg><p class="note" style="margin-top:4px">Ensanchar el cuerpo de 2 a 4 cm: con papel <b>Bon</b> <b>resta 0,25 s</b>; con <b>cartulina</b> <b>suma 0,09 s</b>. Por eso, con Bon conviene el cuerpo angosto.</p></div>
+      </div>
+    </div>
+
+    <!-- Experimento completo -->
+    <div class="panel" id="tab-exp">
+      <p style="margin-top:0;color:var(--ink2)">Repite el experimento que hicimos en clase: prueba <b>los 32 diseños posibles</b> con las medidas corta y larga, varias veces cada uno, en <b>orden al azar</b>. <button class="info" data-info="azar" aria-label="¿Por qué al azar?">?</button></p>
+      <div class="row">
+        <label class="inl">¿Cuántas veces cada diseño?
+          <span class="seg" role="group" aria-label="Repeticiones">
+            <button data-reps="1" aria-pressed="false">1</button><button data-reps="2" aria-pressed="false">2</button><button data-reps="3" aria-pressed="true">3</button><button data-reps="4" aria-pressed="false">4</button><button data-reps="5" aria-pressed="false">5</button>
+          </span>
+        </label>
+        <button class="btn orange" id="runExp" style="align-self:flex-end">▶ Hacer el experimento (<span id="expTotal">96</span> lanzamientos)</button>
+        <button class="btn light" id="dlExp" style="align-self:flex-end" disabled>⬇ Descargar en Excel</button>
+      </div>
+      <div class="prog"><div id="expProg"></div></div>
+      <div id="expOut" class="empty">Pulsa el botón para lanzar todos los helicópteros.</div>
+    </div>
+
+    <!-- Retos -->
+    <div class="panel" id="tab-retos">
+      <p style="margin-top:0;color:var(--ink2)">Elige un reto y usa lo que aprendiste en <b>¿Qué influye más?</b> para lograrlo con la menor cantidad de lanzamientos. Cada diseño necesita <b>al menos 3 lanzamientos</b> para contar (con la variación real activada).</p>
+      <button class="reto" data-reto="obj" aria-pressed="true"><b>🎯 Tiempo exacto</b><span>Logra que el promedio de un diseño quede en <b id="objT">2,00</b> s (con una tolerancia de 0,05 s). <u id="newObj">Otro objetivo</u></span></button>
+      <button class="reto" data-reto="max" aria-pressed="false"><b>🚀 El que más vuela</b><span>Encuentra un diseño cuyo promedio pase de 2,30 s.</span></button>
+      <button class="reto" data-reto="cheap" aria-pressed="false"><b>💰 Bueno y barato</b><span>Logra un promedio de 1,90 s o más gastando lo menos posible (mira la pestaña Costo).</span></button>
+      <div class="status" id="retoStatus">Aún no hay lanzamientos para este reto.</div>
+    </div>
+
+    <!-- Costo -->
+    <div class="panel" id="tab-costo">
+      <p style="margin-top:0;color:var(--ink2)">¿Cuánto cuesta fabricar cada helicóptero? Los precios son <b>de ejemplo</b>: cámbialos por los reales.</p>
+      <div class="row">
+        <label class="inl">Hoja de papel Bon ($)<input type="number" id="pBon" value="0.02" step="0.01" min="0"></label>
+        <label class="inl">Hoja de cartulina ($)<input type="number" id="pCart" value="0.12" step="0.01" min="0"></label>
+        <label class="inl">Un clip ($)<input type="number" id="pClip" value="0.03" step="0.01" min="0"></label>
+      </div>
+      <div class="stats" style="margin-top:12px">
+        <div class="stat"><div class="k">Papel que usa tu diseño</div><div class="v" id="cArea">—</div></div>
+        <div class="stat"><div class="k">Costo de tu diseño</div><div class="v" id="cUnit">—</div></div>
+        <div class="stat"><div class="k">Tiempo que debería volar</div><div class="v" id="cTime">—</div></div>
+        <div class="stat"><div class="k">Segundos por cada centavo</div><div class="v" id="cRatio">—</div></div>
+      </div>
+      <div class="tablewrap"><table><thead><tr><th style="text-align:left">Diseño</th><th>Tiempo esperado</th><th>Costo</th></tr></thead><tbody id="costBody"></tbody></table></div>
+      <div class="note">Cómo se calcula el papel: 2 aspas de (largo del ala × 2,5 cm) más el cuerpo doblado en 3 capas (3 × ancho × largo del cuerpo). Una hoja A4 tiene 623,7 cm².</div>
+    </div>
+
+    <!-- Cómo funciona -->
+    <div class="panel" id="tab-como">
+      <details open><summary>¿De dónde salen los tiempos?</summary>
+        <p>De nuestro experimento real. Lanzamos <b>96 helicópteros</b> desde 2 m: los 32 diseños posibles (5 características con 2 medidas cada una), 3 veces cada uno y en orden al azar. Con esos datos, el programa <b>Minitab</b> calculó una <b>fórmula</b> que predice el tiempo de vuelo de cada diseño. El simulador usa exactamente esa fórmula.</p>
+        <p>La fórmula explica cerca del <b>78 %</b> de las diferencias entre lanzamientos (R² = 77,6 %). El resto se debe a la variación natural: corrientes de aire, cómo se suelta, pequeñas diferencias al armarlo o al medir con el cronómetro.</p>
+      </details>
+      <details><summary>¿Qué es la “variación real”?</summary>
+        <p>En la vida real, dos helicópteros iguales no caen exactamente en el mismo tiempo. En nuestro experimento, la diferencia típica entre lanzamientos del mismo diseño fue de <b>0,19 s</b>.</p>
+        <p>Con la variación real <b>activada</b>, cada lanzamiento suma o resta una diferencia al azar de ese tamaño, como pasó en clase. Con la variación <b>apagada</b>, el helicóptero cae siempre en el tiempo promedio que predice la fórmula.</p>
+      </details>
+      <details><summary>¿Qué significa “en 95 de cada 100 lanzamientos”?</summary>
+        <p>Es el <b>rango esperado</b> para un lanzamiento individual (en estadística, el <i>intervalo de predicción del 95 %</i>). Si lanzas ese diseño 100 veces, unas 95 deberían caer dentro de ese rango. Son los mismos valores que entrega Minitab; por ejemplo, para ala de 10 cm, cuerpo de 8 cm, ancho de 2 cm, papel Bon y sin clip: de 1,92 s a 2,74 s, con un promedio de 2,33 s.</p>
+      </details>
+      <details><summary>¿Por qué algunas medidas tienen una estrella (★)?</summary>
+        <p>En el experimento solo se probaron dos medidas por característica (corta y larga). La medida media sirve para estimar qué pasaría en el punto intermedio, pero <b>no se midió</b>: no sabemos si el tiempo cambia en línea recta entre las dos medidas. Por eso el simulador la marca como estimación.</p>
+      </details>
+      <details><summary>¿La animación es real?</summary>
+        <p>La <b>duración</b> de la caída sí: el helicóptero tarda exactamente el tiempo calculado (en velocidad normal). El giro de las aspas, el balanceo y el tamaño del dibujo son <b>ilustrativos</b>: el helicóptero se dibuja más grande que en la realidad para que se vea bien. En cámara lenta o rápido, el cronómetro sigue mostrando el tiempo real de vuelo.</p>
+      </details>
+      <details><summary>Palabras que puedes escuchar</summary>
+        <ul>
+          <li><b>Diseño:</b> una combinación de las 5 características (ala, cuerpo, ancho, papel y clip). Hay 2×2×2×2×2 = 32 diseños posibles.</li>
+          <li><b>Promedio:</b> la suma de los tiempos dividida para el número de lanzamientos.</li>
+          <li><b>Efecto:</b> cuánto cambia el tiempo promedio al pasar de una medida a la otra.</li>
+          <li><b>Interacción:</b> cuando el efecto de un cambio depende de otra decisión (por ejemplo, el ala rinde más con papel Bon).</li>
+          <li><b>Orden al azar:</b> lanzar los diseños mezclados para que cosas como el cansancio o una corriente de aire no favorezcan a un diseño en particular.</li>
+        </ul>
+      </details>
+      <details><summary>Para el profesor: la fórmula completa</summary>
+        <p>Modelo factorial reducido de Minitab (14 términos, 95 % de confianza). Cada factor está en unidades codificadas: −1 = medida corta, +1 = medida larga, 0 = medida media.</p>
+<div class="eq">Tiempo (s) = 1,4997 + 0,2093·A + 0,0059·B − 0,0414·C − 0,1966·D + 0,0316·E
+           + 0,0422·AB − 0,0276·AC − 0,0932·AD + 0,0128·AE + 0,0145·BC
+           + 0,0136·BE + 0,0853·CD − 0,0426·ABC + 0,0441·ABE
+
+A = (ala − 7,5) / 2,5     B = (cuerpo − 6) / 2     C = (ancho − 3) / 1
+D: Bon = −1, Cartulina = +1     E: con clip = −1, sin clip = +1
+
+S = 0,1923 s · R² = 77,58 % · R² ajustado = 73,70 % · R² predicho = 68,50 %
+Rango del 95 %: predicción ± 1,9897 · √(S² + EE²), con EE = S · √(Σ términos² / 96)</div>
+      </details>
+    </div>
+  </section>
+</main>
+<footer>Diseño Mecatrónico · Experimento del helicóptero de papel · Datos: 96 lanzamientos desde 2 m analizados en Minitab</footer>
+
+<dialog id="dlg"><div class="dlg"><h3 id="dlgT"></h3><div id="dlgB"></div><button class="btn close" id="dlgC">Entendido</button></div></dialog>
+
+<script>
+(() => {
+"use strict";
+// ======================= MODELO (Minitab, modelo reducido) =======================
+const COEF = {"":1.4996875, A:.2092708, B:.0059375, C:-.0413542, D:-.1965625, E:.0315625,
+  AB:.0421875, AC:-.0276042, AD:-.0932292, AE:.0128125, BC:.0144792, BE:.0136458,
+  CD:.0853125, ABC:-.0426042, ABE:.0440625};
+const S = 0.192347, TCRIT = 1.98969, NRUNS = 96, H_M = 2;
+function coded(c){ return {A:(c.ala-7.5)/2.5, B:(c.cuerpo-6)/2, C:(c.ancho-3)/1, D:c.papel==="Bon"?-1:1, E:c.clip==="NO"?1:-1}; }
+function predict(c){
+  const x = coded(c); let y = 0, h = 0;
+  for (const k in COEF){ const p = [...k].reduce((a,ch)=>a*x[ch],1); y += COEF[k]*p; h += p*p; }
+  const se = S*Math.sqrt(h/NRUNS), half = TCRIT*Math.sqrt(S*S+se*se);
+  return {y, se, lo:y-half, hi:y+half};
+}
+
+// ======================= UTILIDADES =======================
+const $ = s=>document.querySelector(s), $$ = s=>[...document.querySelectorAll(s)];
+const f2 = v=>v.toFixed(2).replace(".",",");
+const fN = (v,d)=>v.toFixed(d).replace(".",",");
+const cmTxt = v=>(v%1? fN(v,1):String(v))+" cm";
+let spare=null;
+function randn(){ if(spare!==null){const s=spare;spare=null;return s;} let u=0,v=0; while(!u)u=Math.random(); while(!v)v=Math.random(); const r=Math.sqrt(-2*Math.log(u)); spare=r*Math.sin(2*Math.PI*v); return r*Math.cos(2*Math.PI*v); }
+const key = c=>[c.ala,c.cuerpo,c.ancho,c.papel,c.clip].join("|");
+const mean = a=>a.reduce((s,x)=>s+x,0)/a.length;
+const sd = a=>{ if(a.length<2) return NaN; const m=mean(a); return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1)); };
+const isMid = c=>c.ala===7.5||c.cuerpo===6||c.ancho===3;
+const papelTxt = p=>p==="Bon"?"Bon":"Cartulina", clipTxt = c=>c==="SI"?"Con clip":"Sin clip";
+function shoot(c){ const p=predict(c).y; return Math.max(0.5, Math.round((p + (state.variation? randn()*S : 0))*100)/100); }
+
+// ======================= ESTADO =======================
+const state = { cfg:{ala:10,cuerpo:8,ancho:2,papel:"Bon",clip:"NO"}, variation:true, countdown:true, speed:1,
+  log:[], best:null, reto:{type:"obj", target:2.00, start:0}, exp:null };
+
+// ======================= DIBUJO DEL HELICÓPTERO =======================
+function paper(c){ return c.papel==="Bon" ? {fill:"#FFFFFF", fill2:"#E9EFF6", line:"#8FA4BC"} : {fill:"#F7D98F", fill2:"#E6BE62", line:"#B8892E"}; }
+function drawHeli(ctx, x, y, theta, c, s, opt={}){
+  // x,y = centro del eje (donde nacen las aspas). s = px por cm.
+  const col = paper(c), L = c.ala*s, bw = 2.5*s, w = c.ancho*s, len = c.cuerpo*s, k = 0.42, lift = 0.14;
+  ctx.save(); ctx.translate(x,y); if(opt.tilt) ctx.rotate(opt.tilt);
+  const blade = (ang, front, alpha=1) => {
+    const cx = Math.cos(ang), sy = Math.sin(ang);
+    const tip = {x:L*cx, y:L*sy*k - L*lift};
+    const nx = -sy*bw/2, ny = cx*k*bw/2;
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    ctx.moveTo(nx*0.5, ny*0.5); ctx.lineTo(tip.x+nx, tip.y+ny); ctx.lineTo(tip.x-nx, tip.y-ny); ctx.lineTo(-nx*0.5, -ny*0.5); ctx.closePath();
+    ctx.fillStyle = front? col.fill : col.fill2; ctx.fill();
+    ctx.lineWidth = Math.max(1, s*0.12); ctx.strokeStyle = col.line; ctx.stroke();
+    ctx.globalAlpha = 1;
+    return tip;
+  };
+  const a1 = theta, a2 = theta+Math.PI;
+  const backFirst = Math.sin(a1) < 0 ? [a1,a2] : [a2,a1];
+  // estela de giro (desenfoque) cuando gira rápido
+  if (opt.blur){ for (let i=1;i<=3;i++){ blade(backFirst[0]-i*0.22*opt.blur,false,0.12); } }
+  blade(backFirst[0], false);
+  // cuerpo
+  ctx.fillStyle = col.fill; ctx.strokeStyle = col.line; ctx.lineWidth = Math.max(1, s*0.12);
+  ctx.beginPath(); ctx.rect(-w/2, 0, w, len); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = col.fill2; ctx.fillRect(w/6, 0, w/3, len);
+  ctx.beginPath(); ctx.moveTo(-w/6,0); ctx.lineTo(-w/6,len); ctx.moveTo(w/6,0); ctx.lineTo(w/6,len); ctx.strokeStyle = col.line; ctx.globalAlpha=.6; ctx.stroke(); ctx.globalAlpha=1;
+  if (c.clip==="SI"){
+    const cw = Math.max(5, w*0.75), ch = Math.max(6, 1.3*s);
+    const g = ctx.createLinearGradient(-cw/2,0,cw/2,0); g.addColorStop(0,"#7D8896"); g.addColorStop(.5,"#E4E9EF"); g.addColorStop(1,"#7D8896");
+    ctx.fillStyle = g; ctx.strokeStyle = "#5A6472"; ctx.lineWidth = Math.max(1,s*0.1);
+    roundRect(ctx, -cw/2, len-ch*0.8, cw, ch, ch*0.35); ctx.fill(); ctx.stroke();
+  }
+  if (opt.blur){ for (let i=1;i<=3;i++){ blade(backFirst[1]-i*0.22*opt.blur,true,0.12); } }
+  const tip = blade(backFirst[1], true);
+  ctx.restore();
+  return tip;
+}
+function roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+// ======================= ESCENA =======================
+const cv = $("#scene"), ctx = cv.getContext("2d");
+const W = 600, Hh = 700, FLOOR = 632, TOP = 92, SCALE = 10; // SCALE: px por cm (dibujo agrandado)
+const PX_M = (FLOOR - TOP)/H_M;
+const scene = { phase:"idle", x:330, y:0, theta:0.4, omega:0, tilt:0, t0:0, T:0, simEl:0, cdStart:0, landT:0,
+  drift:0, phase0:0, amp:0, trail:[], particles:[], clouds:[], clamp:0, banner:null, lastNow:0, result:null };
+for (let i=0;i<5;i++) scene.clouds.push({x:Math.random()*W, y:cloudY(), s:.45+Math.random()*.4, v:5+Math.random()*8});
+function cloudY(){ return Math.random()<0.5 ? 20+Math.random()*40 : 470+Math.random()*60; }
+function resize(){ const r = cv.getBoundingClientRect(), d = Math.min(2.5, window.devicePixelRatio||1); cv.width = Math.round(r.width*d); cv.height = Math.round(r.height*d); }
+window.addEventListener("resize", ()=>{ resize(); resizePreview(); drawPreview(); });
+
+function startY(c){ return TOP + 24; }
+function endY(c){ return FLOOR - c.cuerpo*SCALE - 3; }
+function ease(u){ const a=0.12; return u<a ? (u*u/(2*a))/(1-a/2) : (u-a/2)/(1-a/2); }
+
+function drawSky(t){
+  const g = ctx.createLinearGradient(0,0,0,FLOOR); g.addColorStop(0,"#5DB8FF"); g.addColorStop(.65,"#BFE3FF"); g.addColorStop(1,"#FFE9C9");
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,FLOOR);
+  const sg = ctx.createRadialGradient(505,95,10,505,95,120); sg.addColorStop(0,"rgba(255,236,170,1)"); sg.addColorStop(.25,"rgba(255,214,120,.9)"); sg.addColorStop(1,"rgba(255,214,120,0)");
+  ctx.fillStyle = sg; ctx.fillRect(380,0,220,230);
+  ctx.fillStyle="#FFE7A3"; ctx.beginPath(); ctx.arc(505,95,26,0,Math.PI*2); ctx.fill();
+  for (const c of scene.clouds){ cloud(c.x, c.y, c.s); }
+  ctx.fillStyle = "#9CC9A0"; ctx.beginPath(); ctx.moveTo(0,FLOOR-70);
+  for (let x=0;x<=W;x+=20) ctx.lineTo(x, FLOOR-70-28*Math.sin(x/90)-14*Math.sin(x/37+1));
+  ctx.lineTo(W,FLOOR); ctx.lineTo(0,FLOOR); ctx.fill();
+  ctx.fillStyle = "#7DB585"; ctx.beginPath(); ctx.moveTo(0,FLOOR-30);
+  for (let x=0;x<=W;x+=20) ctx.lineTo(x, FLOOR-30-16*Math.sin(x/70+2));
+  ctx.lineTo(W,FLOOR); ctx.lineTo(0,FLOOR); ctx.fill();
+}
+function cloud(x,y,s){ ctx.save(); ctx.translate(x,y); ctx.scale(s,s); ctx.fillStyle="rgba(255,255,255,.75)";
+  ctx.beginPath(); ctx.arc(0,0,22,0,7); ctx.arc(24,-10,28,0,7); ctx.arc(52,0,22,0,7); ctx.arc(26,8,22,0,7); ctx.fill(); ctx.restore(); }
+function drawFloor(){
+  const g = ctx.createLinearGradient(0,FLOOR,0,Hh); g.addColorStop(0,"#C98D5A"); g.addColorStop(1,"#9E6838"); ctx.fillStyle=g; ctx.fillRect(0,FLOOR,W,Hh-FLOOR);
+  ctx.strokeStyle="rgba(80,45,15,.25)"; ctx.lineWidth=1;
+  for (let y=FLOOR+16;y<Hh;y+=18){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+  for (let i=0;i<14;i++){ const y=FLOOR+((i%4)*18), x=(i*97)%W; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x,y+18); ctx.stroke(); }
+  // diana
+  ctx.save(); ctx.translate(330, FLOOR+22); ctx.scale(1,.28);
+  [[78,"#E94F37"],[60,"#FFFFFF"],[42,"#E94F37"],[24,"#FFFFFF"],[10,"#E94F37"]].forEach(([r,c])=>{ ctx.fillStyle=c; ctx.beginPath(); ctx.arc(0,0,r,0,7); ctx.fill(); });
+  ctx.restore();
+}
+function drawTower(){
+  // poste y cinta métrica
+  ctx.fillStyle="#3E4B5C"; ctx.fillRect(58, TOP-12, 10, FLOOR-TOP+12);
+  ctx.fillStyle="#FFD23F"; ctx.fillRect(70, TOP, 26, FLOOR-TOP);
+  ctx.strokeStyle="#5B4A00"; ctx.fillStyle="#3B3000"; ctx.font="bold 11px Segoe UI, sans-serif"; ctx.textAlign="left";
+  for (let i=0;i<=20;i++){ const y = TOP + i*(FLOOR-TOP)/20, major = i%5===0;
+    ctx.lineWidth = major?2:1; ctx.beginPath(); ctx.moveTo(70,y); ctx.lineTo(70+(major?16:8),y); ctx.stroke();
+    if (major) { ctx.fillStyle="#0E2A47"; ctx.font="bold 13px Segoe UI, sans-serif"; ctx.fillText(fN(2-i*0.1,1)+" m", 100, y+(i===0?18:4)); }
+  }
+  // brazo superior
+  ctx.fillStyle="#3E4B5C"; ctx.fillRect(58, TOP-14, 300, 10);
+  ctx.fillStyle="#2B3644"; ctx.fillRect(58, TOP-4, 300, 3);
+}
+function drawClamp(){
+  const x = 330, y = TOP-4, o = scene.clamp*14;
+  ctx.fillStyle="#E94F37";
+  roundRect(ctx, x-14-o, y, 10, 22, 3); ctx.fill();
+  roundRect(ctx, x+4+o, y, 10, 22, 3); ctx.fill();
+  ctx.fillStyle="#2B3644"; ctx.fillRect(x-20, y-2, 40, 6);
+}
+function drawShadow(){
+  if (scene.phase==="idle" && !scene.result) return;
+  const c = state.shotCfg || state.cfg, y0=startY(c), y1=endY(c);
+  const u = Math.min(1, Math.max(0,(scene.y - y0)/(y1-y0)));
+  ctx.save(); ctx.fillStyle = `rgba(30,20,10,${0.08+0.25*u})`; ctx.beginPath(); ctx.ellipse(scene.x, FLOOR+6, 16+44*u*(c.ala/10), 5+6*u, 0, 0, 7); ctx.fill(); ctx.restore();
+}
+function drawTrail(){
+  const tr = scene.trail; if (tr.length<2) return;
+  ctx.save(); ctx.lineCap="round";
+  for (let i=1;i<tr.length;i++){ const a = i/tr.length; ctx.strokeStyle=`rgba(255,138,61,${a*a*0.5})`; ctx.lineWidth=1+a*2.5; ctx.beginPath(); ctx.moveTo(tr[i-1].x,tr[i-1].y); ctx.lineTo(tr[i].x,tr[i].y); ctx.stroke(); }
+  ctx.restore();
+}
+function drawParticles(dt){
+  for (const p of scene.particles){ p.life -= dt; p.x += p.vx*dt; p.y += p.vy*dt; p.vy += (p.g||0)*dt; p.rot=(p.rot||0)+(p.vr||0)*dt; }
+  scene.particles = scene.particles.filter(p=>p.life>0);
+  for (const p of scene.particles){ ctx.save(); ctx.globalAlpha = Math.min(1,p.life/p.max*1.5); ctx.translate(p.x,p.y); ctx.rotate(p.rot||0); ctx.fillStyle=p.color;
+    if (p.type==="rect") ctx.fillRect(-p.size/2,-p.size/4,p.size,p.size/2); else { ctx.beginPath(); ctx.arc(0,0,p.size,0,7); ctx.fill(); } ctx.restore(); }
+}
+function drawClock(){
+  const el = scene.phase==="falling" ? scene.simEl : (scene.result? scene.result.t : 0);
+  ctx.save(); ctx.fillStyle="rgba(14,42,71,.88)"; roundRect(ctx, 400, 18, 182, 64, 14); ctx.fill();
+  ctx.fillStyle="#9FC3E8"; ctx.font="600 12px Segoe UI, sans-serif"; ctx.textAlign="left"; ctx.fillText("CRONÓMETRO", 416, 38);
+  ctx.fillStyle = scene.phase==="falling" ? "#FFD23F" : "#FFFFFF"; ctx.font="800 32px Consolas, monospace"; ctx.fillText(f2(el)+" s", 414, 70);
+  ctx.restore();
+}
+function drawCountdown(now){
+  if (scene.phase!=="countdown") return;
+  const e = (now - scene.cdStart)/1000, idx = Math.floor(e/0.55), txt = ["3","2","1","¡Ya!"][idx] || "";
+  const fr = (e%0.55)/0.55;
+  ctx.save(); ctx.globalAlpha = 1-fr*0.6; ctx.fillStyle="#fff"; ctx.strokeStyle="rgba(14,42,71,.55)"; ctx.lineWidth=8; ctx.textAlign="center";
+  ctx.font = `900 ${Math.round(120 - fr*30)}px Segoe UI, sans-serif`; ctx.strokeText(txt, 330, 330); ctx.fillText(txt, 330, 330); ctx.restore();
+}
+function drawBanner(now){
+  const b = scene.banner; if (!b) return; const e=(now-b.t)/1000; if (e>2.2){ scene.banner=null; return; }
+  ctx.save(); ctx.globalAlpha = e<0.2? e/0.2 : e>1.8? (2.2-e)/0.4 : 1; ctx.fillStyle="#FF8A3D"; roundRect(ctx, 150, 120, 300, 54, 27); ctx.fill();
+  ctx.fillStyle="#fff"; ctx.font="900 26px Segoe UI, sans-serif"; ctx.textAlign="center"; ctx.fillText(b.text, 300, 156); ctx.restore();
+}
+
+function frame(now){
+  const dtR = Math.max(0, Math.min(0.05, (now - (scene.lastNow||now))/1000)); scene.lastNow = Math.max(now, scene.lastNow||0);
+  for (const c of scene.clouds){ c.x += c.v*dtR; if (c.x > W+80) { c.x = -120; c.y = cloudY(); } }
+  const c = state.shotCfg || state.cfg;
+  if (scene.phase==="idle"){
+    scene.y = startY(c); scene.x = 330; scene.theta = 0.5+0.25*Math.sin(now/700); scene.tilt = 0.03*Math.sin(now/900); scene.clamp = Math.max(0, scene.clamp - dtR*3);
+  } else if (scene.phase==="countdown"){
+    scene.y = startY(c); scene.x=330; scene.theta = 0.5+0.25*Math.sin(now/700);
+    if ((now - scene.cdStart)/1000 >= 0.55*3) { beginFall(now); }
+  } else if (scene.phase==="falling"){
+    const dtS = dtR*state.speed; scene.simEl = Math.min(scene.T, scene.simEl + dtS); const u = scene.simEl/scene.T;
+    scene.clamp = Math.min(1, scene.clamp + dtR*6);
+    scene.y = startY(c) + (endY(c)-startY(c))*ease(u);
+    const sway = scene.amp*Math.sin(2*Math.PI*0.9*scene.simEl + scene.phase0)*Math.min(1,u*4);
+    scene.x = 330 + sway + scene.drift*u;
+    scene.omega = scene.omegaMax*Math.min(1,u/0.12); scene.theta += scene.omega*dtS; scene.tilt = 0.05*Math.sin(2*Math.PI*0.9*scene.simEl+scene.phase0+1)*Math.min(1,u*4);
+    if (u>=1) land(now);
+  } else if (scene.phase==="landed"){
+    const e = (now - scene.landT)/1000;
+    scene.omega = scene.omegaMax*Math.max(0, 1 - e/0.9)*0.5; scene.theta += scene.omega*dtR;
+    scene.tilt += ((scene.tiltTarget) - scene.tilt)*Math.min(1, dtR*6);
+    scene.y = endY(c) - 10*Math.max(0, Math.sin(Math.min(e,0.35)/0.35*Math.PI))*Math.max(0,1-e*2);
+  }
+  // estela
+  if (scene.phase==="falling"){ scene.trail.push({x:scene.lastTip?.x ?? scene.x, y:scene.lastTip?.y ?? scene.y}); if (scene.trail.length>22) scene.trail.shift(); }
+  else if (scene.trail.length) scene.trail.shift();
+
+  // ---- dibujo ----
+  const sx = cv.width/W, sy = cv.height/Hh;
+  ctx.setTransform(sx,0,0,sy,0,0);
+  drawSky(now); drawFloor(); drawTower(); drawShadow(); drawTrail();
+  const blur = scene.phase==="falling" ? Math.min(1, scene.omega/20) : 0;
+  const tip = drawHeli(ctx, scene.x, scene.y, scene.theta, c, SCALE, {tilt:scene.tilt, blur});
+  scene.lastTip = {x: scene.x + tip.x, y: scene.y + tip.y};
+  drawClamp(); drawParticles(dtR); drawClock(); drawCountdown(now); drawBanner(now);
+  if (!frame.noLoop) requestAnimationFrame(frame);
+}
+function frameOnce(t){ frame.noLoop=true; frame(t); frame.noLoop=false; }
+
+// ======================= LANZAMIENTO =======================
+function launch(){
+  if (scene.phase==="countdown" || scene.phase==="falling") return;
+  hideResult();
+  state.shotCfg = {...state.cfg};
+  scene.result = null; scene.trail = []; scene.simEl = 0; scene.tilt = 0;
+  scene.T = shoot(state.shotCfg);
+  $("#goBtn").disabled = true;
+  if (state.countdown && state.speed<=1){ scene.phase="countdown"; scene.cdStart = performance.now(); }
+  else beginFall(performance.now());
+}
+function beginFall(now){
+  const c = state.shotCfg; scene.phase = "falling"; scene.simEl = 0;
+  scene.omegaMax = 2*Math.PI*(2.2 + 0.16*c.ala)*(c.papel==="Bon"?1:0.85);
+  scene.amp = state.variation ? 10+Math.random()*16 : 6; scene.phase0 = Math.random()*6.28;
+  scene.drift = state.variation ? (Math.random()-0.5)*80 : 0;
+}
+function land(now){
+  const c = state.shotCfg; scene.phase = "landed"; scene.landT = now; scene.simEl = scene.T;
+  scene.tiltTarget = (Math.random()<0.5?-1:1)*(0.18+Math.random()*0.15);
+  for (let i=0;i<22;i++){ const a = Math.PI + Math.random()*Math.PI; scene.particles.push({x:scene.x+(Math.random()-0.5)*30, y:FLOOR-2, vx:Math.cos(a)*(30+Math.random()*70), vy:Math.sin(a)*(20+Math.random()*50), g:120, life:.8, max:.8, size:2+Math.random()*3, color:"rgba(150,110,70,.7)"}); }
+  const t = scene.T, p = predict(c).y, rec = state.best===null || t>state.best;
+  const entry = {n:state.log.length+1, cfg:{...c}, t, pred:p, varOn:state.variation};
+  state.log.push(entry); if (rec) state.best = t;
+  scene.result = {t};
+  showResult(t, p, rec && state.log.length>1);
+  if (rec && state.log.length>1){ scene.banner = {text:"¡Nuevo récord!", t:now}; confetti(); }
+  $("#goBtn").disabled = false;
+  renderLog.fresh = true; renderLog(); renderReto();
+  setTimeout(()=>{ if (scene.phase==="landed") { scene.phase="idle"; } }, 1400);
+}
+function confetti(){
+  const cols=["#FF8A3D","#FFD23F","#3FA9F5","#1F9D6B","#E94F37","#9B5DE5"];
+  for (let i=0;i<90;i++) scene.particles.push({type:"rect", x:Math.random()*W, y:-10-Math.random()*80, vx:(Math.random()-0.5)*60, vy:60+Math.random()*120, g:60, life:2.4, max:2.4, size:6+Math.random()*6, color:cols[i%cols.length], rot:Math.random()*6, vr:(Math.random()-0.5)*10});
+}
+function showResult(t, p, rec){
+  const d = t - p, el = $("#result");
+  let tag = "";
+  if (!state.variation) tag = `<span class="tag up">Tiempo promedio exacto (sin variación)</span>`;
+  else if (Math.abs(d)<0.005) tag = `<span class="tag up">Justo lo esperado</span>`;
+  else tag = `<span class="tag ${d>0?"up":"down"}">${d>0?"+":"−"}${f2(Math.abs(d))} s respecto a lo esperado</span>`;
+  el.innerHTML = `<div class="sub">Tiempo de vuelo</div><div class="big">${f2(t)} s</div><div class="sub">Debería volar ${f2(p)} s en promedio</div>${tag}${rec?`<br><span class="tag rec">🏆 Nuevo récord</span>`:""}`;
+  el.classList.add("show");
+  clearTimeout(showResult.h); showResult.h = setTimeout(hideResult, 3800);
+}
+function hideResult(){ $("#result").classList.remove("show"); }
+
+// ======================= CONFIGURACIÓN =======================
+$$(".choices").forEach(g=>g.addEventListener("click", e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  const k = g.dataset.k, v = (k==="papel"||k==="clip") ? b.dataset.v : +b.dataset.v;
+  state.cfg[k] = v; if (scene.phase!=="falling" && scene.phase!=="countdown") state.shotCfg = null; renderCfg();
+}));
+function renderCfg(){
+  $$(".choices").forEach(g=>{ const k=g.dataset.k; g.querySelectorAll("button").forEach(b=>{ const v=(k==="papel"||k==="clip")?b.dataset.v:+b.dataset.v; b.setAttribute("aria-pressed", v===state.cfg[k]); }); });
+  const p = predict(state.cfg);
+  $("#expV").textContent = f2(p.y)+" s";
+  $("#expR").innerHTML = `En 95 de cada 100 lanzamientos, el tiempo debería quedar entre <b>${f2(p.lo)} s</b> y <b>${f2(p.hi)} s</b>.`;
+  const pos = v=>Math.max(0,Math.min(100,(v-1)/2*100));
+  $("#expFill").style.left = pos(p.lo)+"%"; $("#expFill").style.width = (pos(p.hi)-pos(p.lo))+"%"; $("#expDot").style.left = pos(p.y)+"%";
+  $("#midWarn").classList.toggle("show", isMid(state.cfg));
+  drawPreview(); renderLog(); renderCost(); renderReto();
+}
+const pv = $("#preview"), pctx = pv.getContext("2d");
+function resizePreview(){ const r = pv.getBoundingClientRect(), d = Math.min(2.5, window.devicePixelRatio||1); pv.width = Math.max(1,Math.round(r.width*d)); pv.height = Math.max(1,Math.round(r.height*d)); }
+function drawPreview(){
+  const w = pv.width, h = pv.height; if (!w) return; const d = Math.min(w,h)/200;
+  pctx.setTransform(1,0,0,1,0,0); pctx.clearRect(0,0,w,h); pctx.setTransform(d,0,0,d,(w-200*d)/2,(h-200*d)/2);
+  const c = state.cfg, s = 7.2, top = 200/2 - (c.cuerpo*s)/2 + 6;
+  drawHeli(pctx, 100, top, 0, c, s, {});
+  pctx.fillStyle="#3B5573"; pctx.font="600 11px Segoe UI, sans-serif"; pctx.textAlign="center";
+  pctx.fillText("ala "+cmTxt(c.ala), 100, top - c.ala*s*0.16 - 12);
+  pctx.fillText("cuerpo "+cmTxt(c.cuerpo)+" × "+cmTxt(c.ancho), 100, top + c.cuerpo*s + 18);
+}
+
+// ======================= OPCIONES =======================
+$$("[data-speed]").forEach(b=>b.addEventListener("click", ()=>{ state.speed=+b.dataset.speed; $$("[data-speed]").forEach(x=>x.setAttribute("aria-pressed", x===b)); }));
+$("#varOn").addEventListener("change", e=>{ state.variation = e.target.checked; renderReto(); });
+$("#cdOn").addEventListener("change", e=>{ state.countdown = e.target.checked; });
+$("#goBtn").addEventListener("click", launch);
+document.addEventListener("keydown", e=>{ if (e.code==="Space" && !["INPUT","BUTTON","SELECT","TEXTAREA"].includes(document.activeElement.tagName) && !$("#dlg").open){ e.preventDefault(); launch(); } });
+
+// ======================= MIS LANZAMIENTOS =======================
+function renderLog(){
+  const L = state.log, cur = L.filter(r=>key(r.cfg)===key(state.cfg)).map(r=>r.t);
+  $("#sN").textContent = L.length;
+  $("#sAvg").textContent = cur.length? f2(mean(cur))+" s" : "—";
+  $("#sRec").textContent = state.best!==null? f2(state.best)+" s" : "—";
+  $("#sSd").textContent = cur.length>1? "± "+f2(sd(cur))+" s" : "—";
+  const q = L.slice(-8).reverse();
+  $("#qList").innerHTML = q.length ? q.map((r,i)=>`<div class="chip${i===0&&renderLog.fresh?" new":""}"><b>${f2(r.t)} s</b>ala ${cmTxt(r.cfg.ala)} · ${papelTxt(r.cfg.papel)}</div>`).join("") : `<span class="qempty">Aquí aparecerán tus tiempos. Prueba diseños distintos y compara.</span>`;
+  $("#qAvg").textContent = cur.length ? `Promedio de este diseño: ${f2(mean(cur))} s (${cur.length})` : "";
+  renderLog.fresh = false;
+  const tb = $("#mineBody");
+  if (!L.length){ tb.innerHTML = `<tr><td colspan="8" class="empty">Todavía no has soltado ningún helicóptero. ¡Pulsa “Soltar helicóptero”!</td></tr>`; return; }
+  const mx = Math.max(...L.map(r=>r.t), 2.8);
+  tb.innerHTML = L.slice().reverse().map(r=>`<tr><td>${r.n}</td><td>${cmTxt(r.cfg.ala)}</td><td>${cmTxt(r.cfg.cuerpo)}</td><td>${cmTxt(r.cfg.ancho)}</td><td>${papelTxt(r.cfg.papel)}</td><td>${clipTxt(r.cfg.clip)}</td><td class="t">${f2(r.t)} s</td><td style="text-align:left"><span class="mini" style="width:${Math.round(r.t/mx*160)}px"></span></td></tr>`).join("");
+}
+function csv(rows, name){
+  const txt = "﻿" + rows.map(r=>r.map(v=>typeof v==="number"? String(v).replace(".",","):String(v)).join(";")).join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt],{type:"text/csv;charset=utf-8"})); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+}
+$("#dlMine").addEventListener("click", ()=>{ if(!state.log.length) return info("sinDatos");
+  csv([["Numero","Ala_cm","Cuerpo_cm","Ancho_cm","Papel","Clip","Tiempo_s","Esperado_s","Variacion_real"], ...state.log.map(r=>[r.n,r.cfg.ala,r.cfg.cuerpo,r.cfg.ancho,r.cfg.papel,r.cfg.clip,r.t,+r.pred.toFixed(4),r.varOn?"Si":"No"])], "mis_lanzamientos.csv"); });
+$("#clrMine").addEventListener("click", ()=>{ if (state.log.length && confirm("¿Borrar todos tus lanzamientos?")) { state.log=[]; state.best=null; state.reto.start=0; renderLog(); renderReto(); } });
+
+// ======================= QUÉ INFLUYE =======================
+const EFF = [
+  ["Alargar el ala (5 → 10 cm)", 0.4185, true],
+  ["Cambiar a cartulina (en vez de Bon)", -0.3931, true],
+  ["Ensanchar el cuerpo (2 → 4 cm)", -0.0827, true],
+  ["Quitar el clip", 0.0631, false],
+  ["Alargar el cuerpo (4 → 8 cm)", 0.0119, false],
+];
+function renderEff(){
+  const mx = 0.45;
+  $("#effList").innerHTML = EFF.map(([t,v,sig])=>{ const w = Math.abs(v)/mx*50, left = v>=0? 50 : 50-w;
+    return `<div class="eff"><div>${t}<span class="pill ${sig?"y":"n"}">${sig?"Sí influye":"No se comprobó"}</span></div>
+    <div class="track"><div class="mid"></div><div class="b" style="left:${left}%;width:${w}%;background:${v>=0?"linear-gradient(90deg,#7CC4FF,#1E6BB8)":"linear-gradient(90deg,#FF7A59,#FFB199)"}"></div></div>
+    <div class="val" style="color:${v>=0?"#1E6BB8":"#D64545"}">${v>=0?"+":"−"}${f2(Math.abs(v))} s</div></div>`; }).join("") +
+    `<div class="eff" style="margin-top:0"><div></div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>← vuela menos</span><span>vuela más →</span></div><div></div></div>`;
+  lineChart("#intAD", "Largo del ala", ["5 cm","10 cm"], [[1.3938,1.9988],[1.1871,1.4192]]);
+  lineChart("#intCD", "Ancho del cuerpo", ["2 cm","4 cm"], [[1.8229,1.5696],[1.2592,1.3471]]);
+}
+function lineChart(sel, xl, labs, ser){
+  const lo=1.0, hi=2.2, X=[90,270], Y=v=>190-(v-lo)/(hi-lo)*160, cols=["#1E6BB8","#E9A23B"], names=["Papel Bon","Cartulina"];
+  let g = `<rect x="50" y="20" width="270" height="170" rx="8" fill="#F7FAFD"/>`;
+  for (let v=1.0; v<=2.21; v+=0.2){ g+=`<line x1="50" x2="320" y1="${Y(v)}" y2="${Y(v)}" stroke="#E3EAF2"/><text x="44" y="${Y(v)+4}" font-size="11" text-anchor="end" fill="#6B7F96">${fN(v,1)}</text>`; }
+  g += `<text x="14" y="105" font-size="11" fill="#6B7F96" transform="rotate(-90 14 105)" text-anchor="middle">Tiempo promedio (s)</text>`;
+  labs.forEach((l,i)=>g+=`<text x="${X[i]}" y="208" font-size="12" text-anchor="middle" fill="#3B5573">${l}</text>`);
+  g += `<text x="185" y="226" font-size="12" text-anchor="middle" fill="#3B5573" font-weight="700">${xl}</text>`;
+  ser.forEach((s,k)=>{ g+=`<line x1="${X[0]}" y1="${Y(s[0])}" x2="${X[1]}" y2="${Y(s[1])}" stroke="${cols[k]}" stroke-width="4" stroke-linecap="round" ${k?'stroke-dasharray="8 6"':''}/>`;
+    s.forEach((v,i)=>g+=`<circle cx="${X[i]}" cy="${Y(v)}" r="6" fill="#fff" stroke="${cols[k]}" stroke-width="3"/><text x="${X[i]+(i?12:-12)}" y="${Y(v)+4}" font-size="12" font-weight="700" text-anchor="${i?"start":"end"}" fill="${cols[k]}">${f2(v)}</text>`);
+    g+=`<rect x="${70+k*120}" y="2" width="14" height="4" fill="${cols[k]}" rx="2"/><text x="${88+k*120}" y="8" font-size="12" fill="#3B5573">${names[k]}</text>`; });
+  $(sel).innerHTML = g;
+}
+
+// ======================= EXPERIMENTO COMPLETO =======================
+let reps = 3;
+$$("[data-reps]").forEach(b=>b.addEventListener("click", ()=>{ reps=+b.dataset.reps; $$("[data-reps]").forEach(x=>x.setAttribute("aria-pressed",x===b)); $("#expTotal").textContent = reps*32; }));
+$("#runExp").addEventListener("click", async ()=>{
+  const btn = $("#runExp"); btn.disabled = true; $("#dlExp").disabled = true;
+  const designs=[]; for (const a of [5,10]) for (const b of [4,8]) for (const c of [2,4]) for (const d of ["Bon","Cartulina"]) for (const e of ["NO","SI"]) designs.push({ala:a,cuerpo:b,ancho:c,papel:d,clip:e});
+  let runs=[]; for (let r=0;r<reps;r++) designs.forEach(d=>runs.push({cfg:d}));
+  for (let i=runs.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [runs[i],runs[j]]=[runs[j],runs[i]]; }
+  const out = $("#expOut"); out.className="";
+  for (let i=0;i<runs.length;i++){ runs[i].order=i+1; runs[i].t = shoot(runs[i].cfg); if (i%4===0){ $("#expProg").style.width = ((i+1)/runs.length*100)+"%"; out.innerHTML = `<div class="empty">Lanzando helicóptero ${i+1} de ${runs.length}…</div>`; await new Promise(r=>setTimeout(r,18)); } }
+  $("#expProg").style.width="100%";
+  state.exp = runs;
+  const g={}; runs.forEach(r=>{(g[key(r.cfg)] ||= {cfg:r.cfg,t:[]}).t.push(r.t);});
+  const ranked = Object.values(g).map(x=>({...x, m:mean(x.t)})).sort((a,b)=>b.m-a.m);
+  const all = runs.map(r=>r.t), mx = ranked[0].m;
+  out.innerHTML = `<div class="stats" style="margin-top:12px">
+      <div class="stat"><div class="k">Lanzamientos</div><div class="v">${runs.length}</div></div>
+      <div class="stat"><div class="k">Promedio general</div><div class="v">${f2(mean(all))} s</div></div>
+      <div class="stat"><div class="k">El más largo</div><div class="v">${f2(Math.max(...all))} s</div></div>
+      <div class="stat"><div class="k">El más corto</div><div class="v">${f2(Math.min(...all))} s</div></div></div>
+    <h3 style="margin:16px 0 4px">🏅 Los 5 diseños que más volaron (promedio)</h3>
+    <div class="tablewrap" style="max-height:none"><table><thead><tr><th>Puesto</th><th>Ala</th><th>Cuerpo</th><th>Ancho</th><th>Papel</th><th>Clip</th><th>Promedio</th><th style="text-align:left"></th></tr></thead><tbody>
+    ${ranked.slice(0,5).map((x,i)=>`<tr><td>${["🥇","🥈","🥉","4.º","5.º"][i]}</td><td>${cmTxt(x.cfg.ala)}</td><td>${cmTxt(x.cfg.cuerpo)}</td><td>${cmTxt(x.cfg.ancho)}</td><td>${papelTxt(x.cfg.papel)}</td><td>${clipTxt(x.cfg.clip)}</td><td class="t">${f2(x.m)} s</td><td style="text-align:left"><span class="mini" style="width:${Math.round(x.m/mx*140)}px"></span></td></tr>`).join("")}
+    </tbody></table></div>
+    <div class="note">Con la variación real activada, el ranking puede cambiar un poco cada vez que repites el experimento, igual que en la vida real. La tabla completa, en el orden en que se lanzó, se puede descargar en Excel${state.variation?"":" (ahora la variación está apagada: todos los lanzamientos de un mismo diseño dan igual)"}.</div>`;
+  btn.disabled = false; $("#dlExp").disabled = false;
+});
+$("#dlExp").addEventListener("click", ()=>{ if(!state.exp) return;
+  csv([["Orden","Ala_cm","Cuerpo_cm","Ancho_cm","Papel","Clip","Tiempo_s"], ...state.exp.map(r=>[r.order,r.cfg.ala,r.cfg.cuerpo,r.cfg.ancho,r.cfg.papel,r.cfg.clip,r.t])], "experimento_completo.csv"); });
+
+// ======================= RETOS =======================
+const cost = c=>{ const area = 2*c.ala*2.5 + 3*c.ancho*c.cuerpo; const pr = c.papel==="Bon"? +$("#pBon").value : +$("#pCart").value; return {area, unit: area/623.7*pr + (c.clip==="SI"? +$("#pClip").value : 0)}; };
+const money = v=>"$"+v.toFixed(4).replace(".",",");
+const cheapRef = ()=>{ let m=Infinity; for (const a of [5,10]) for (const b of [4,8]) for (const c of [2,4]) for (const d of ["Bon","Cartulina"]) for (const e of ["NO","SI"]) { const g={ala:a,cuerpo:b,ancho:c,papel:d,clip:e}; if (predict(g).y>=1.90) m=Math.min(m,cost(g).unit); } return m; };
+$$(".reto").forEach(b=>b.addEventListener("click", e=>{
+  if (e.target.id==="newObj"){ state.reto.target = Math.round((1.5+Math.random()*0.7)*20)/20; $("#objT").textContent = f2(state.reto.target); }
+  state.reto.type = b.dataset.reto; state.reto.start = state.log.length;
+  $$(".reto").forEach(x=>x.setAttribute("aria-pressed", x===b)); renderReto();
+}));
+function renderReto(){
+  const R = state.reto, L = state.log.slice(R.start).filter(r=>r.varOn), st = $("#retoStatus");
+  const groups = {}; L.forEach(r=>{(groups[key(r.cfg)] ||= {cfg:r.cfg,t:[]}).t.push(r.t);});
+  const ok3 = Object.values(groups).filter(g=>g.t.length>=3).map(g=>({...g,m:mean(g.t)}));
+  const used = state.log.length - R.start;
+  let win = null, best = null, msg;
+  if (R.type==="obj"){ ok3.forEach(g=>{ const d=Math.abs(g.m-R.target); if(!best||d<best.d) best={...g,d}; }); if(best&&best.d<=0.05) win=best;
+    msg = best? `Lo más cerca: ${f2(best.m)} s (a ${f2(best.d)} s del objetivo).` : ""; }
+  else if (R.type==="max"){ ok3.forEach(g=>{ if(!best||g.m>best.m) best=g; }); if(best&&best.m>2.30) win=best; msg = best? `Mejor promedio hasta ahora: ${f2(best.m)} s.` : ""; }
+  else { ok3.filter(g=>g.m>=1.90).forEach(g=>{ const c=cost(g.cfg).unit; if(!best||c<best.c) best={...g,c}; }); if(best && best.c<=cheapRef()*1.001) win=best;
+    msg = best? `Diseño más barato que llegó a 1,90 s: ${money(best.c)} por helicóptero.` : ""; }
+  if (!state.variation){ st.className="status"; st.textContent="Activa la “Variación real” para que el reto cuente (sin variación sería demasiado fácil)."; return; }
+  if (win){ const c=win.cfg; st.className="status win"; st.innerHTML = `🎉 ¡Reto logrado en ${used} lanzamientos! Diseño: ala ${cmTxt(c.ala)}, cuerpo ${cmTxt(c.cuerpo)}, ancho ${cmTxt(c.ancho)}, ${papelTxt(c.papel)}, ${clipTxt(c.clip).toLowerCase()} · promedio ${f2(win.m)} s.`; return; }
+  st.className="status"; st.textContent = used? `Llevas ${used} lanzamientos en este reto. ${msg || "Recuerda: cada diseño necesita al menos 3 lanzamientos."}` : "Aún no hay lanzamientos para este reto. ¡Empieza a soltar helicópteros!";
+}
+
+// ======================= COSTO =======================
+function renderCost(){
+  const c = cost(state.cfg), p = predict(state.cfg).y;
+  $("#cArea").textContent = fN(c.area,1)+" cm²"; $("#cUnit").textContent = money(c.unit); $("#cTime").textContent = f2(p)+" s";
+  $("#cRatio").textContent = c.unit>0? fN(p/(c.unit*100),1)+" s" : "—";
+  const opts = [["🚀 El que más vuela: ala 10, cuerpo 8, ancho 2 cm, Bon, sin clip",{ala:10,cuerpo:8,ancho:2,papel:"Bon",clip:"NO"}],
+    ["💰 Económico: ala 10, cuerpo 4, ancho 2 cm, Bon, sin clip",{ala:10,cuerpo:4,ancho:2,papel:"Bon",clip:"NO"}],
+    ["🪶 El más barato: ala 5, cuerpo 4, ancho 2 cm, Bon, sin clip",{ala:5,cuerpo:4,ancho:2,papel:"Bon",clip:"NO"}],
+    ["🧱 Pesado: ala 10, cuerpo 8, ancho 4 cm, cartulina, con clip",{ala:10,cuerpo:8,ancho:4,papel:"Cartulina",clip:"SI"}],
+    ["👉 Tu diseño actual",{...state.cfg}]];
+  $("#costBody").innerHTML = opts.map(([n,c])=>`<tr><td style="text-align:left">${n}</td><td class="t">${f2(predict(c).y)} s</td><td>${money(cost(c).unit)}</td></tr>`).join("");
+}
+["#pBon","#pCart","#pClip"].forEach(s=>$(s).addEventListener("input", ()=>{ renderCost(); renderReto(); }));
+
+// ======================= AYUDAS =======================
+const INFO = {
+  variacion:["¿Qué es la variación real?","<p>En la vida real, dos helicópteros iguales no caen exactamente en el mismo tiempo: influyen el aire, cómo se suelta y pequeñas diferencias al armarlo o medir.</p><p>En nuestro experimento esa diferencia típica fue de <b>0,19 s</b>. Con este interruptor <b>activado</b>, cada lanzamiento suma o resta una diferencia al azar de ese tamaño. <b>Apagado</b>, siempre cae en el tiempo promedio.</p>"],
+  ala:["Largo del ala","<p>Las dos aspas de arriba, las que giran. Es lo que <b>más influye</b>: con alas largas el helicóptero gira y frena mejor, y vuela más tiempo.</p><p>En el experimento se probaron 5 cm y 10 cm. La medida de 7,5 cm (★) es una estimación.</p>"],
+  cuerpo:["Largo del cuerpo","<p>La tira de abajo que cuelga de las aspas. En el experimento se probaron 4 cm y 8 cm. Por sí solo casi no cambia el tiempo, pero con ala larga ayuda un poco.</p>"],
+  ancho:["Ancho del cuerpo","<p>Qué tan ancha es la tira del cuerpo. Se probaron 2 cm y 4 cm. Con papel Bon conviene el cuerpo angosto (2 cm).</p>"],
+  papel:["Tipo de papel","<p><b>Bon</b> es la hoja normal de impresora: liviana. <b>Cartulina</b> es más gruesa y pesada, así que cae más rápido.</p><p>Es el segundo factor que más influye.</p>"],
+  clip:["Clip","<p>Un clip metálico en la punta del cuerpo, que le agrega peso abajo. En el experimento, quitarlo aumentó el tiempo solo un poco (0,06 s), un cambio tan pequeño que podría deberse al azar.</p>"],
+  esperado:["¿De dónde sale este tiempo?","<p>Es el tiempo <b>promedio</b> que predice la fórmula que calculó Minitab con nuestros 96 lanzamientos reales.</p><p>La barra muestra el <b>rango esperado</b>: si soltaras este diseño 100 veces, unas 95 caerían entre esos dos valores. Son los mismos valores que da Minitab (intervalo de predicción del 95 %).</p>"],
+  significativo:["¿Cómo se sabe si algo “sí influye”?","<p>Minitab compara el tamaño de cada cambio con la variación natural entre lanzamientos. Si es mucho más grande, es casi seguro que no se debe al azar (en estadística: valor p menor que 0,05).</p><p>“No se comprobó” no quiere decir que no influya nada; quiere decir que el cambio es tan pequeño que no se puede separar del azar con estos datos.</p>"],
+  azar:["¿Por qué en orden al azar?","<p>Si lanzáramos primero todos los de papel Bon y después todos los de cartulina, cualquier cosa que cambie con el tiempo (el cansancio de quien suelta, una corriente de aire, la práctica) podría confundirse con el efecto del papel.</p><p>Mezclar el orden reparte esas influencias entre todos los diseños por igual.</p>"],
+  sinDatos:["Sin datos","<p>Todavía no hay lanzamientos para descargar.</p>"],
+};
+function info(k){ const [t,b] = INFO[k]; $("#dlgT").textContent = t; $("#dlgB").innerHTML = b; $("#dlg").showModal(); }
+document.addEventListener("click", e=>{ const b = e.target.closest("[data-info]"); if (b) info(b.dataset.info); });
+$("#dlgC").addEventListener("click", ()=>$("#dlg").close());
+$("#dlg").addEventListener("click", e=>{ if (e.target===$("#dlg")) $("#dlg").close(); });
+$("#howBtn").addEventListener("click", ()=>{ selectTab("como"); $("#tab-como").scrollIntoView({behavior:"smooth", block:"start"}); });
+
+// ======================= PESTAÑAS =======================
+function selectTab(t){ $$("[role=tab]").forEach(x=>x.setAttribute("aria-selected", x.dataset.tab===t)); $$(".panel").forEach(p=>p.classList.toggle("on", p.id==="tab-"+t)); }
+$$("[role=tab]").forEach(b=>b.addEventListener("click", ()=>selectTab(b.dataset.tab)));
+
+// ======================= INICIO =======================
+resize(); resizePreview(); renderCfg(); renderEff(); renderLog(); requestAnimationFrame(frame);
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
+window.__sim = {predict, state, launch, scene, step:(ms)=>{ let t=scene.lastNow||1000; for(let i=0;i<ms/16;i++){ t+=16; frameOnce(t); } }};
+})();
+</script>
+</body>
+</html>
