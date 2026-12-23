@@ -165,6 +165,11 @@ dialog::backdrop{background:rgba(14,42,71,.45)}
 .dot3.on{border:2px solid var(--sun);background:var(--sun);color:#fff}
 .rb-last{margin-top:8px;font-size:14px;color:var(--ink)}
 .rb-exit{border:0;background:transparent;color:var(--ink2);text-decoration:underline;font-size:13px;padding:0}
+.modelsel{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-2px 0 12px;padding:8px 10px;border-radius:12px;background:#F3F6FB;border:1px dashed #C9D6E6}
+.modelsel .lbl2{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px;color:var(--ink2)}
+.field.off{opacity:.55}
+.field.off .lbl{flex-wrap:wrap}.field.off .lbl::after{content:"no cambia el tiempo en esta fórmula";font-weight:500;font-size:12px;color:var(--muted);flex-basis:100%}
+.pill.m{background:#FFF1DE;color:#B85A00}
 footer{max-width:1320px;margin:0 auto;padding:4px 18px 26px;color:var(--muted);font-size:13px;text-align:center}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -209,6 +214,13 @@ footer{max-width:1320px;margin:0 auto;padding:4px 18px 26px;color:var(--muted);f
   <!-- CONFIGURACIÓN -->
   <section class="card" aria-label="Diseño del helicóptero">
     <h2><span class="step">1</span> Arma tu helicóptero</h2>
+    <div class="modelsel">
+      <span class="lbl2">Fórmula de Minitab <button class="info" data-info="modelo" aria-label="¿Qué fórmula usar?">?</button></span>
+      <div class="seg" role="group" aria-label="Fórmula de Minitab">
+        <button data-model="m14" aria-pressed="true">Completa · 14 términos</button>
+        <button data-model="m5" aria-pressed="false">Simplificada · 5 términos</button>
+      </div>
+    </div>
     <div class="cfg">
       <div class="field">
         <div class="lbl">Largo del ala <button class="info" data-info="ala" aria-label="Ayuda: largo del ala">?</button></div>
@@ -218,7 +230,7 @@ footer{max-width:1320px;margin:0 auto;padding:4px 18px 26px;color:var(--muted);f
           <button data-v="10">10 cm<small>larga</small></button>
         </div>
       </div>
-      <div class="field">
+      <div class="field" id="fCuerpo">
         <div class="lbl">Largo del cuerpo <button class="info" data-info="cuerpo" aria-label="Ayuda: largo del cuerpo">?</button></div>
         <div class="choices" data-k="cuerpo">
           <button data-v="4">4 cm<small>corto</small></button>
@@ -241,7 +253,7 @@ footer{max-width:1320px;margin:0 auto;padding:4px 18px 26px;color:var(--muted);f
           <button data-v="Cartulina">Cartulina<small>más gruesa</small></button>
         </div>
       </div>
-      <div class="field" style="grid-column:1/-1">
+      <div class="field" id="fClip" style="grid-column:1/-1">
         <div class="lbl">Clip en la punta <button class="info" data-info="clip" aria-label="Ayuda: clip">?</button></div>
         <div class="choices" data-k="clip">
           <button data-v="NO">Sin clip</button>
@@ -249,6 +261,7 @@ footer{max-width:1320px;margin:0 auto;padding:4px 18px 26px;color:var(--muted);f
         </div>
       </div>
     </div>
+    <div class="warn" id="m5Warn">Con la fórmula <b>simplificada</b>, el <b>largo del cuerpo</b> y el <b>clip</b> no cambian el tiempo: en el experimento su efecto fue tan pequeño que no se pudo separar del azar, así que esta fórmula los deja fuera.</div>
     <div class="warn" id="midWarn">★ Elegiste una medida media. Esas medidas <b>no se probaron</b> en el experimento: el tiempo es una <b>estimación</b>, entre lo que se midió con la medida corta y con la larga.</div>
 
     <div class="preview-wrap">
@@ -297,7 +310,7 @@ footer{max-width:1320px;margin:0 auto;padding:4px 18px 26px;color:var(--muted);f
     <div class="panel" id="tab-influye">
       <p style="margin-top:0;color:var(--ink2)">Resultados de los <b>96 lanzamientos reales</b> que hicimos (32 diseños distintos, cada uno 3 veces). Cada barra muestra cuántos segundos cambia, en promedio, el tiempo de vuelo al hacer ese cambio.</p>
       <div id="effList"></div>
-      <div class="note">🟢 <b>Sí influye</b>: el cambio es lo bastante grande como para no deberse al azar. ⚪ <b>No se comprobó</b>: el cambio es tan pequeño que podría ser casualidad. <button class="info" data-info="significativo" aria-label="Más información">?</button></div>
+      <div class="note">🟢 <b>Sí influye</b>: el cambio es lo bastante grande como para no deberse al azar. ⚪ <b>No se comprobó</b>: el cambio es tan pequeño que podría ser casualidad. <button class="info" data-info="significativo" aria-label="Más información">?</button><span id="effModelNote"></span></div>
       <h3 style="margin:18px 0 6px">Cuando un cambio depende de otro</h3>
       <p style="margin-top:0;color:var(--ink2)">Hay cambios cuyo resultado depende de otra decisión. Estos dos son los más fuertes:</p>
       <div class="grid2">
@@ -331,7 +344,7 @@ footer{max-width:1320px;margin:0 auto;padding:4px 18px 26px;color:var(--muted);f
       </div>
       <p class="note" style="margin-top:8px">¿Por qué 3 veces? Porque un solo lanzamiento puede salir alto o bajo por suerte. Igual que en nuestro experimento real, donde cada diseño se lanzó 3 veces.</p>
       <button class="reto" data-reto="obj" aria-pressed="false"><b>🎯 Tiempo exacto</b><span>Meta: que el promedio quede en <b id="objT">2,00</b> s (puede fallar por 0,05 s como máximo). <u id="newObj">Cambiar el tiempo</u></span></button>
-      <button class="reto" data-reto="max" aria-pressed="false"><b>🚀 El que más vuela</b><span>Meta: un promedio de más de 2,30 s.</span></button>
+      <button class="reto" data-reto="max" aria-pressed="false"><b>🚀 El que más vuela</b><span>Meta: un promedio de más de <b id="maxT">2,30</b> s.</span></button>
       <button class="reto" data-reto="cheap" aria-pressed="false"><b>💰 Bueno y barato</b><span>Meta: un promedio de 1,90 s o más con el diseño más barato posible (mira la pestaña Costo).</span></button>
       <div class="status" id="retoStatus">Toca un reto para empezar.</div>
     </div>
@@ -358,7 +371,27 @@ footer{max-width:1320px;margin:0 auto;padding:4px 18px 26px;color:var(--muted);f
     <div class="panel" id="tab-como">
       <details open><summary>¿De dónde salen los tiempos?</summary>
         <p>De nuestro experimento real. Lanzamos <b>96 helicópteros</b> desde 2 m: los 32 diseños posibles (5 características con 2 medidas cada una), 3 veces cada uno y en orden al azar. Con esos datos, el programa <b>Minitab</b> calculó una <b>fórmula</b> que predice el tiempo de vuelo de cada diseño. El simulador usa exactamente esa fórmula.</p>
-        <p>La fórmula explica cerca del <b>78 %</b> de las diferencias entre lanzamientos (R² = 77,6 %). El resto se debe a la variación natural: corrientes de aire, cómo se suelta, pequeñas diferencias al armarlo o al medir con el cronómetro.</p>
+        <p>La fórmula completa explica cerca del <b>78 %</b> de las diferencias entre lanzamientos (R² = 77,6 %). El resto se debe a la variación natural: corrientes de aire, cómo se suelta, pequeñas diferencias al armarlo o al medir con el cronómetro.</p>
+      </details>
+      <details><summary>¿Por qué varía tanto el tiempo, aunque sea el mismo diseño?</summary>
+        <p>Porque así pasó en nuestro experimento real. Cuando lanzamos 3 veces el mismo diseño, el tiempo cambió en promedio <b>0,33 s</b> entre el lanzamiento más largo y el más corto. La variación típica fue de <b>0,198 s</b>, y el simulador usa <b>0,19 s</b>, la cifra que calculó Minitab.</p>
+        <p>Algunos ejemplos reales de nuestra tabla:</p>
+        <ul>
+          <li>Ala 10 cm, cuerpo 4 cm, ancho 4 cm, cartulina, sin clip: <b>1,92 s · 1,28 s · 1,14 s</b></li>
+          <li>Ala 5 cm, cuerpo 8 cm, ancho 4 cm, Bon, sin clip: <b>1,25 s · 1,05 s · 1,72 s</b></li>
+          <li>Ala 10 cm, cuerpo 8 cm, ancho 2 cm, Bon, sin clip (el mejor): <b>2,36 s · 2,28 s · 2,54 s</b></li>
+        </ul>
+        <p><b>¿De dónde viene esa variación?</b> Del cronómetro a mano (reaccionar al soltar y al tocar el piso), de cómo se suelta el helicóptero (inclinado o recto), de corrientes de aire en el aula y de pequeñas diferencias al cortar y doblar cada helicóptero.</p>
+        <p><b>¿Cómo se podría reducir?</b> Soltando con una pinza o un mecanismo siempre igual, midiendo con un sensor en lugar del cronómetro, lanzando en un lugar sin corrientes y armando los helicópteros con plantilla.</p>
+        <p>Por eso el simulador no la reduce: si variara menos que en la realidad, los resultados no coincidirían con nuestros datos ni con el rango que da Minitab. Si quieres ver solo el promedio, apaga la <b>Variación real</b>.</p>
+      </details>
+      <details><summary>¿Por qué hay dos fórmulas?</summary>
+        <p>Las dos salen de Minitab con los mismos 96 lanzamientos. La <b>completa</b> (14 términos) es la del informe. La <b>simplificada</b> (5 términos) quita lo que no influyó con claridad (el clip y el largo del cuerpo), para quedarse con una fórmula más corta y fácil de explicar.</p>
+        <ul>
+          <li><b>Completa:</b> explica el 77,6 % · mejor diseño 2,33 s · variación 0,19 s</li>
+          <li><b>Simplificada:</b> explica el 71,9 % · mejor diseño 2,13 s · variación 0,20 s</li>
+        </ul>
+        <p>Las dos coinciden en lo importante: alargar el ala y usar papel Bon es lo que más aumenta el tiempo, y con papel Bon conviene el cuerpo angosto. Puedes cambiar de fórmula arriba de “Arma tu helicóptero”.</p>
       </details>
       <details><summary>¿Qué es la “variación real”?</summary>
         <p>En la vida real, dos helicópteros iguales no caen exactamente en el mismo tiempo. En nuestro experimento, la diferencia típica entre lanzamientos del mismo diseño fue de <b>0,19 s</b>.</p>
@@ -382,7 +415,7 @@ footer{max-width:1320px;margin:0 auto;padding:4px 18px 26px;color:var(--muted);f
           <li><b>Orden al azar:</b> lanzar los diseños mezclados para que cosas como el cansancio o una corriente de aire no favorezcan a un diseño en particular.</li>
         </ul>
       </details>
-      <details><summary>Para el profesor: la fórmula completa</summary>
+      <details><summary>Para el profesor: las fórmulas</summary>
         <p>Modelo factorial reducido de Minitab (14 términos, 95 % de confianza). Cada factor está en unidades codificadas: −1 = medida corta, +1 = medida larga, 0 = medida media.</p>
 <div class="eq">Tiempo (s) = 1,4997 + 0,2093·A + 0,0059·B − 0,0414·C − 0,1966·D + 0,0316·E
            + 0,0422·AB − 0,0276·AC − 0,0932·AD + 0,0128·AE + 0,0145·BC
@@ -393,6 +426,12 @@ D: Bon = −1, Cartulina = +1     E: con clip = −1, sin clip = +1
 
 S = 0,1923 s · R² = 77,58 % · R² ajustado = 73,70 % · R² predicho = 68,50 %
 Rango del 95 %: predicción ± 1,9897 · √(S² + EE²), con EE = S · √(Σ términos² / 96)</div>
+        <p style="margin-top:12px">Modelo simplificado (5 términos, mismos códigos):</p>
+<div class="eq">Tiempo (s) = 1,4997 + 0,2093·A − 0,0414·C − 0,1966·D − 0,0932·AD + 0,0853·CD
+
+S = 0,2042 s · R² = 71,91 % · R² ajustado = 70,35 % · R² predicho = 68,04 %
+Valores p: A, D, AD y CD &lt; 0,001 · C = 0,050 (se mantiene por jerarquía, porque CD es significativa)
+Falta de ajuste: p = 0,242 · Rango del 95 %: predicción ± 1,9867 · √(S² + EE²)</div>
       </details>
     </div>
   </section>
@@ -405,10 +444,17 @@ Rango del 95 %: predicción ± 1,9897 · √(S² + EE²), con EE = S · √(Σ t
 (() => {
 "use strict";
 // ======================= MODELO (Minitab, modelo reducido) =======================
-const COEF = {"":1.4996875, A:.2092708, B:.0059375, C:-.0413542, D:-.1965625, E:.0315625,
-  AB:.0421875, AC:-.0276042, AD:-.0932292, AE:.0128125, BC:.0144792, BE:.0136458,
-  CD:.0853125, ABC:-.0426042, ABE:.0440625};
-const S = 0.192347, TCRIT = 1.98969, NRUNS = 96, H_M = 2;
+// Dos fórmulas de Minitab con los mismos 96 lanzamientos:
+//  m14 = modelo reducido de 14 términos (el del informe)   m5 = solo los términos claramente significativos
+const MODELS = {
+  m14:{ COEF:{"":1.4996875, A:.2092708, B:.0059375, C:-.0413542, D:-.1965625, E:.0315625,
+        AB:.0421875, AC:-.0276042, AD:-.0932292, AE:.0128125, BC:.0144792, BE:.0136458,
+        CD:.0853125, ABC:-.0426042, ABE:.0440625}, S:0.192347, T:1.98969, R2:77.58 },
+  m5: { COEF:{"":1.4996875, A:.2092708, C:-.0413542, D:-.1965625, AD:-.0932292, CD:.0853125},
+        S:0.204239, T:1.98667, R2:71.91 },
+};
+const NRUNS = 96, H_M = 2;
+let COEF = MODELS.m14.COEF, S = MODELS.m14.S, TCRIT = MODELS.m14.T;
 function coded(c){ return {A:(c.ala-7.5)/2.5, B:(c.cuerpo-6)/2, C:(c.ancho-3)/1, D:c.papel==="Bon"?-1:1, E:c.clip==="NO"?1:-1}; }
 function predict(c){
   const x = coded(c); let y = 0, h = 0;
@@ -433,7 +479,7 @@ function shoot(c){ const p=predict(c).y; return Math.max(0.5, Math.round((p + (s
 
 // ======================= ESTADO =======================
 const state = { cfg:{ala:10,cuerpo:8,ancho:2,papel:"Bon",clip:"NO"}, variation:true, countdown:true, speed:1,
-  log:[], best:null, reto:{type:"obj", target:2.00, active:false, cur:[], curKey:null, tries:0, launches:0, last:null, done:false, note:""}, exp:null };
+  log:[], best:null, model:"m14", reto:{type:"obj", target:2.00, active:false, cur:[], curKey:null, tries:0, launches:0, last:null, done:false, note:""}, exp:null };
 
 // ======================= DIBUJO DEL HELICÓPTERO =======================
 function paper(c){ return c.papel==="Bon" ? {fill:"#FFFFFF", fill2:"#E9EFF6", line:"#8FA4BC"} : {fill:"#F7D98F", fill2:"#E6BE62", line:"#B8892E"}; }
@@ -636,7 +682,7 @@ function land(now){
   scene.tiltTarget = (Math.random()<0.5?-1:1)*(0.18+Math.random()*0.15);
   for (let i=0;i<22;i++){ const a = Math.PI + Math.random()*Math.PI; scene.particles.push({x:scene.x+(Math.random()-0.5)*30, y:FLOOR-2, vx:Math.cos(a)*(30+Math.random()*70), vy:Math.sin(a)*(20+Math.random()*50), g:120, life:.8, max:.8, size:2+Math.random()*3, color:"rgba(150,110,70,.7)"}); }
   const t = scene.T, p = predict(c).y, rec = state.best===null || t>state.best;
-  const entry = {n:state.log.length+1, cfg:{...c}, t, pred:p, varOn:state.variation};
+  const entry = {n:state.log.length+1, cfg:{...c}, t, pred:p, varOn:state.variation, model:state.model};
   state.log.push(entry); if (rec) state.best = t;
   scene.result = {t};
   showResult(t, p, rec && state.log.length>1);
@@ -690,6 +736,18 @@ function drawPreview(){
   pctx.fillText("cuerpo "+cmTxt(c.cuerpo)+" × "+cmTxt(c.ancho), 100, top + c.cuerpo*s + 18);
 }
 
+// ======================= FÓRMULA =======================
+function setModel(m){
+  state.model = m; ({COEF, S, T:TCRIT} = MODELS[m]);
+  $$("[data-model]").forEach(x=>x.setAttribute("aria-pressed", x.dataset.model===m));
+  $("#fCuerpo").classList.toggle("off", m==="m5"); $("#fClip").classList.toggle("off", m==="m5");
+  $("#m5Warn").classList.toggle("show", m==="m5");
+  $("#maxT").textContent = f2(maxGoal());
+  const R = state.reto; if (R.active && !R.done && R.cur.length){ R.cur = []; R.note = "Cambiaste la fórmula, así que el intento empezó de nuevo."; }
+  renderCfg(); renderEff();
+}
+$$("[data-model]").forEach(b=>b.addEventListener("click", ()=>setModel(b.dataset.model)));
+
 // ======================= OPCIONES =======================
 $$("[data-speed]").forEach(b=>b.addEventListener("click", ()=>{ state.speed=+b.dataset.speed; $$("[data-speed]").forEach(x=>x.setAttribute("aria-pressed", x===b)); }));
 $("#varOn").addEventListener("change", e=>{ state.variation = e.target.checked; renderReto(); });
@@ -718,24 +776,27 @@ function csv(rows, name){
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt],{type:"text/csv;charset=utf-8"})); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
 }
 $("#dlMine").addEventListener("click", ()=>{ if(!state.log.length) return info("sinDatos");
-  csv([["Numero","Ala_cm","Cuerpo_cm","Ancho_cm","Papel","Clip","Tiempo_s","Esperado_s","Variacion_real"], ...state.log.map(r=>[r.n,r.cfg.ala,r.cfg.cuerpo,r.cfg.ancho,r.cfg.papel,r.cfg.clip,r.t,+r.pred.toFixed(4),r.varOn?"Si":"No"])], "mis_lanzamientos.csv"); });
+  csv([["Numero","Ala_cm","Cuerpo_cm","Ancho_cm","Papel","Clip","Tiempo_s","Esperado_s","Variacion_real","Formula"], ...state.log.map(r=>[r.n,r.cfg.ala,r.cfg.cuerpo,r.cfg.ancho,r.cfg.papel,r.cfg.clip,r.t,+r.pred.toFixed(4),r.varOn?"Si":"No",r.model==="m5"?"5 terminos":"14 terminos"])], "mis_lanzamientos.csv"); });
 $("#clrMine").addEventListener("click", ()=>{ if (state.log.length && confirm("¿Borrar todos tus lanzamientos?")) { state.log=[]; state.best=null; renderLog(); renderReto(); } });
 
 // ======================= QUÉ INFLUYE =======================
+// [texto, efecto (s), etiqueta con fórmula de 14, etiqueta con fórmula de 5]   y = sí influye · n = no se comprobó · m = al límite · x = fuera de la fórmula
 const EFF = [
-  ["Alargar el ala (5 → 10 cm)", 0.4185, true],
-  ["Cambiar a cartulina (en vez de Bon)", -0.3931, true],
-  ["Ensanchar el cuerpo (2 → 4 cm)", -0.0827, true],
-  ["Quitar el clip", 0.0631, false],
-  ["Alargar el cuerpo (4 → 8 cm)", 0.0119, false],
+  ["Alargar el ala (5 → 10 cm)", 0.4185, "y", "y"],
+  ["Cambiar a cartulina (en vez de Bon)", -0.3931, "y", "y"],
+  ["Ensanchar el cuerpo (2 → 4 cm)", -0.0827, "y", "m"],
+  ["Quitar el clip", 0.0631, "n", "x"],
+  ["Alargar el cuerpo (4 → 8 cm)", 0.0119, "n", "x"],
 ];
+const PILL = {y:["y","Sí influye"], n:["n","No se comprobó"], m:["m","Al límite"], x:["n","Fuera de esta fórmula"]};
 function renderEff(){
   const mx = 0.45;
-  $("#effList").innerHTML = EFF.map(([t,v,sig])=>{ const w = Math.abs(v)/mx*50, left = v>=0? 50 : 50-w;
-    return `<div class="eff"><div>${t}<span class="pill ${sig?"y":"n"}">${sig?"Sí influye":"No se comprobó"}</span></div>
+  $("#effList").innerHTML = EFF.map(([t,v,t14,t5])=>{ const w = Math.abs(v)/mx*50, left = v>=0? 50 : 50-w, [pc,pt] = PILL[state.model==="m5"?t5:t14];
+    return `<div class="eff"><div>${t}<span class="pill ${pc}">${pt}</span></div>
     <div class="track"><div class="mid"></div><div class="b" style="left:${left}%;width:${w}%;background:${v>=0?"linear-gradient(90deg,#7CC4FF,#1E6BB8)":"linear-gradient(90deg,#FF7A59,#FFB199)"}"></div></div>
     <div class="val" style="color:${v>=0?"#1E6BB8":"#D64545"}">${v>=0?"+":"−"}${f2(Math.abs(v))} s</div></div>`; }).join("") +
     `<div class="eff" style="margin-top:0"><div></div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>← vuela menos</span><span>vuela más →</span></div><div></div></div>`;
+  $("#effModelNote").innerHTML = state.model==="m5" ? `<br>Con la fórmula <b>simplificada</b>: el ancho del cuerpo queda <b>al límite</b> (casi no se distingue del azar), pero se mantiene porque su efecto cambia mucho según el papel. El clip y el largo del cuerpo quedan <b>fuera</b> de la fórmula.` : "";
   lineChart("#intAD", "Largo del ala", ["5 cm","10 cm"], [[1.3938,1.9988],[1.1871,1.4192]]);
   lineChart("#intCD", "Ancho del cuerpo", ["2 cm","4 cm"], [[1.8229,1.5696],[1.2592,1.3471]]);
 }
@@ -786,9 +847,11 @@ $("#dlExp").addEventListener("click", ()=>{ if(!state.exp) return;
 const cost = c=>{ const area = 2*c.ala*2.5 + 3*c.ancho*c.cuerpo; const pr = c.papel==="Bon"? +$("#pBon").value : +$("#pCart").value; return {area, unit: area/623.7*pr + (c.clip==="SI"? +$("#pClip").value : 0)}; };
 const money = v=>"$"+v.toFixed(4).replace(".",",");
 const cheapRef = ()=>{ let m=Infinity; for (const a of [5,10]) for (const b of [4,8]) for (const c of [2,4]) for (const d of ["Bon","Cartulina"]) for (const e of ["NO","SI"]) { const g={ala:a,cuerpo:b,ancho:c,papel:d,clip:e}; if (predict(g).y>=1.90) m=Math.min(m,cost(g).unit); } return m; };
+// la meta baja con la fórmula simplificada porque allí el mejor diseño promedia 2,13 s (y no 2,33 s)
+const maxGoal = ()=> state.model==="m5" ? 2.10 : 2.30;
 const RETOS = {
   obj:  {name:"🎯 Tiempo exacto", goal:()=>`Meta: promedio de ${f2(state.reto.target)} s (± 0,05 s)`},
-  max:  {name:"🚀 El que más vuela", goal:()=>"Meta: promedio de más de 2,30 s"},
+  max:  {name:"🚀 El que más vuela", goal:()=>`Meta: promedio de más de ${f2(maxGoal())} s`},
   cheap:{name:"💰 Bueno y barato", goal:()=>"Meta: promedio de 1,90 s o más, con el diseño más barato"},
 };
 function exitReto(){ state.reto.active=false; $$(".reto").forEach(x=>x.setAttribute("aria-pressed", false)); renderReto(); }
@@ -814,7 +877,7 @@ function retoLanding(entry){
   const avg = mean(R.cur); R.tries++;
   let pass = false, why = "";
   if (R.type==="obj"){ const d = Math.abs(avg-R.target); pass = d<=0.05; why = pass? "" : (avg<R.target? `Te faltaron ${f2(R.target-avg)} s. Prueba algo que vuele más.` : `Te pasaste por ${f2(avg-R.target)} s. Prueba algo que vuele menos.`); }
-  else if (R.type==="max"){ pass = avg>2.30; why = pass? "" : `Te faltaron ${f2(Math.max(0.01, 2.30-avg))} s. Pista: mira la pestaña “¿Qué influye más?”.`; }
+  else if (R.type==="max"){ const g = maxGoal(); pass = avg>g; why = pass? "" : `Te faltaron ${f2(Math.max(0.01, g-avg))} s. Pista: mira la pestaña “¿Qué influye más?”.`; }
   else { const c = cost(entry.cfg).unit, ok = avg>=1.90, cheap = c<=cheapRef()*1.001; pass = ok && cheap;
     why = pass? "" : !ok ? "No llegó a 1,90 s. Busca un diseño que vuele más." : `Sí llegó a 1,90 s, pero cuesta ${money(c)}. Hay un diseño más barato que también lo logra.`; }
   R.last = {avg, pass, why, times:[...R.cur]}; R.cur = [];
@@ -858,7 +921,8 @@ function renderCost(){
 
 // ======================= AYUDAS =======================
 const INFO = {
-  variacion:["¿Qué es la variación real?","<p>En la vida real, dos helicópteros iguales no caen exactamente en el mismo tiempo: influyen el aire, cómo se suelta y pequeñas diferencias al armarlo o medir.</p><p>En nuestro experimento esa diferencia típica fue de <b>0,19 s</b>. Con este interruptor <b>activado</b>, cada lanzamiento suma o resta una diferencia al azar de ese tamaño. <b>Apagado</b>, siempre cae en el tiempo promedio.</p>"],
+  variacion:["¿Qué es la variación real?","<p>En la vida real, dos lanzamientos del mismo diseño no caen en el mismo tiempo: influyen el aire, cómo se suelta, pequeñas diferencias al armarlo y el cronómetro manual.</p><p>En nuestros 96 lanzamientos, el mismo diseño varió en promedio <b>0,19 s</b> (por ejemplo, un diseño dio 1,92 s, 1,28 s y 1,14 s). Con este interruptor <b>activado</b>, cada lanzamiento suma o resta una diferencia al azar de ese tamaño. <b>Apagado</b>, siempre cae en el tiempo promedio.</p><p>Más detalles en <b>¿Cómo funciona? → ¿Por qué varía tanto?</b></p>"],
+  modelo:["¿Qué fórmula usar?","<p>Las dos fórmulas salen de Minitab con los <b>mismos 96 lanzamientos</b>.</p><p><b>Completa (14 términos):</b> la que usamos en el informe. Incluye las 5 características y varias combinaciones. Explica el 77,6 % de las diferencias.</p><p><b>Simplificada (5 términos):</b> deja solo lo que influye con claridad: largo del ala, ancho del cuerpo, papel y cómo el papel cambia el efecto del ala y del ancho. El clip y el largo del cuerpo quedan fuera. Explica el 71,9 %.</p><p>La simplificada es más fácil de explicar; la completa se ajusta un poco mejor a los datos. Para el mejor diseño, la completa predice 2,33 s y la simplificada 2,13 s.</p>"],
   ala:["Largo del ala","<p>Las dos aspas de arriba, las que giran. Es lo que <b>más influye</b>: con alas largas el helicóptero gira y frena mejor, y vuela más tiempo.</p><p>En el experimento se probaron 5 cm y 10 cm. La medida de 7,5 cm (★) es una estimación.</p>"],
   cuerpo:["Largo del cuerpo","<p>La tira de abajo que cuelga de las aspas. En el experimento se probaron 4 cm y 8 cm. Por sí solo casi no cambia el tiempo, pero con ala larga ayuda un poco.</p>"],
   ancho:["Ancho del cuerpo","<p>Qué tan ancha es la tira del cuerpo. Se probaron 2 cm y 4 cm. Con papel Bon conviene el cuerpo angosto (2 cm).</p>"],
