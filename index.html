@@ -303,7 +303,6 @@ footer .f-authors{color:var(--ink2);font-size:14px}
       <button role="tab" aria-selected="false" data-tab="influye">📊 ¿Qué influye más?</button>
       <button role="tab" aria-selected="false" data-tab="exp">🧪 Experimento completo</button>
       <button role="tab" aria-selected="false" data-tab="retos">🏆 Retos</button>
-      <button role="tab" aria-selected="false" data-tab="costo">💲 Costo</button>
       <button role="tab" aria-selected="false" data-tab="como">❓ ¿Cómo funciona?</button>
     </div>
 
@@ -333,6 +332,9 @@ footer .f-authors{color:var(--ink2);font-size:14px}
         <div><svg id="intAD" viewBox="0 0 360 230" width="100%" role="img" aria-label="Efecto del largo del ala según el papel"></svg><p class="note" style="margin-top:4px">Alargar el ala de 5 a 10 cm: con papel <b>Bon</b> suma <b>0,61 s</b>; con <b>cartulina</b>, solo <b>0,23 s</b>. El ala larga rinde mucho más con papel liviano.</p></div>
         <div><svg id="intCD" viewBox="0 0 360 230" width="100%" role="img" aria-label="Efecto del ancho del cuerpo según el papel"></svg><p class="note" style="margin-top:4px">Ensanchar el cuerpo de 2 a 4 cm: con papel <b>Bon</b> <b>resta 0,25 s</b>; con <b>cartulina</b> <b>suma 0,09 s</b>. Por eso, con Bon conviene el cuerpo angosto.</p></div>
       </div>
+      <h3 style="margin:18px 0 6px">Compara diseños</h3>
+      <p style="margin-top:0;color:var(--ink2)">Tiempo promedio que predice la fórmula para algunos diseños de referencia y para el tuyo.</p>
+      <div class="tablewrap" style="max-height:none"><table><thead><tr><th style="text-align:left">Diseño</th><th>Tiempo esperado</th><th>En 95 de cada 100 lanzamientos</th></tr></thead><tbody id="cmpBody"></tbody></table></div>
     </div>
 
     <!-- Experimento completo -->
@@ -361,26 +363,7 @@ footer .f-authors{color:var(--ink2);font-size:14px}
       <p class="note" style="margin-top:8px">¿Por qué 3 veces? Porque un solo lanzamiento puede salir alto o bajo por suerte. Igual que en nuestro experimento real, donde cada diseño se lanzó 3 veces.</p>
       <button class="reto" data-reto="obj" aria-pressed="false"><b>🎯 Tiempo exacto</b><span>Meta: que el promedio quede en <b id="objT">2,00</b> s (puede fallar por 0,05 s como máximo). <u id="newObj">Cambiar el tiempo</u></span></button>
       <button class="reto" data-reto="max" aria-pressed="false"><b>🚀 El que más vuela</b><span>Meta: un promedio de más de <b id="maxT">2,30</b> s.</span></button>
-      <button class="reto" data-reto="cheap" aria-pressed="false"><b>💰 Bueno y barato</b><span>Meta: un promedio de 1,90 s o más con el diseño más barato posible (mira la pestaña Costo).</span></button>
       <div class="status" id="retoStatus">Toca un reto para empezar.</div>
-    </div>
-
-    <!-- Costo -->
-    <div class="panel" id="tab-costo">
-      <p style="margin-top:0;color:var(--ink2)">¿Cuánto cuesta fabricar cada helicóptero? Los precios son <b>de ejemplo</b>: cámbialos por los reales.</p>
-      <div class="row">
-        <label class="inl">Hoja de papel Bon ($)<input type="number" id="pBon" value="0.02" step="0.01" min="0"></label>
-        <label class="inl">Hoja de cartulina ($)<input type="number" id="pCart" value="0.12" step="0.01" min="0"></label>
-        <label class="inl">Un clip ($)<input type="number" id="pClip" value="0.03" step="0.01" min="0"></label>
-      </div>
-      <div class="stats" style="margin-top:12px">
-        <div class="stat"><div class="k">Papel que usa tu diseño</div><div class="v" id="cArea">—</div></div>
-        <div class="stat"><div class="k">Costo de tu diseño</div><div class="v" id="cUnit">—</div></div>
-        <div class="stat"><div class="k">Tiempo que debería volar</div><div class="v" id="cTime">—</div></div>
-        <div class="stat"><div class="k">Segundos por cada centavo</div><div class="v" id="cRatio">—</div></div>
-      </div>
-      <div class="tablewrap"><table><thead><tr><th style="text-align:left">Diseño</th><th>Tiempo esperado</th><th>Costo</th></tr></thead><tbody id="costBody"></tbody></table></div>
-      <div class="note">Cómo se calcula el papel: 2 aspas de (largo del ala × 2,5 cm) más el cuerpo doblado en 3 capas (3 × ancho × largo del cuerpo). Una hoja A4 tiene 623,7 cm².</div>
     </div>
 
     <!-- Cómo funciona -->
@@ -755,7 +738,7 @@ function renderCfg(){
   const pos = v=>Math.max(0,Math.min(100,(v-1)/2*100));
   $("#expFill").style.left = pos(p.lo)+"%"; $("#expFill").style.width = (pos(p.hi)-pos(p.lo))+"%"; $("#expDot").style.left = pos(p.y)+"%";
   $("#midWarn").classList.toggle("show", isMid(state.cfg));
-  drawPreview(); renderLog(); renderCost(); renderReto();
+  drawPreview(); renderLog(); renderCmp(); renderReto();
 }
 const pv = $("#preview"), pctx = pv.getContext("2d");
 function resizePreview(){ const r = pv.getBoundingClientRect(), d = Math.min(2.5, window.devicePixelRatio||1); pv.width = Math.max(1,Math.round(r.width*d)); pv.height = Math.max(1,Math.round(r.height*d)); }
@@ -887,15 +870,11 @@ $("#dlExp").addEventListener("click", ()=>{ if(!state.exp) return;
   csv([["Orden","Ala_cm","Cuerpo_cm","Ancho_cm","Papel","Clip","Tiempo_s"], ...state.exp.map(r=>[r.order,r.cfg.ala,r.cfg.cuerpo,r.cfg.ancho,r.cfg.papel,r.cfg.clip,r.t])], "experimento_completo.csv"); });
 
 // ======================= RETOS =======================
-const cost = c=>{ const area = 2*c.ala*2.5 + 3*c.ancho*c.cuerpo; const pr = c.papel==="Bon"? +$("#pBon").value : +$("#pCart").value; return {area, unit: area/623.7*pr + (c.clip==="SI"? +$("#pClip").value : 0)}; };
-const money = v=>"$"+v.toFixed(4).replace(".",",");
-const cheapRef = ()=>{ let m=Infinity; for (const a of [5,10]) for (const b of [4,8]) for (const c of [2,4]) for (const d of ["Bon","Cartulina"]) for (const e of ["NO","SI"]) { const g={ala:a,cuerpo:b,ancho:c,papel:d,clip:e}; if (predict(g).y>=1.90) m=Math.min(m,cost(g).unit); } return m; };
 // la meta baja con la fórmula simplificada porque allí el mejor diseño promedia 2,13 s (y no 2,33 s)
 const maxGoal = ()=> state.model==="m5" ? 2.10 : 2.30;
 const RETOS = {
   obj:  {name:"🎯 Tiempo exacto", goal:()=>`Meta: promedio de ${f2(state.reto.target)} s (± 0,05 s)`},
   max:  {name:"🚀 El que más vuela", goal:()=>`Meta: promedio de más de ${f2(maxGoal())} s`},
-  cheap:{name:"💰 Bueno y barato", goal:()=>"Meta: promedio de 1,90 s o más, con el diseño más barato"},
 };
 function exitReto(){ state.reto.active=false; $$(".reto").forEach(x=>x.setAttribute("aria-pressed", false)); renderReto(); }
 function startReto(type){
@@ -921,8 +900,6 @@ function retoLanding(entry){
   let pass = false, why = "";
   if (R.type==="obj"){ const d = Math.abs(avg-R.target); pass = d<=0.05; why = pass? "" : (avg<R.target? `Te faltaron ${f2(R.target-avg)} s. Prueba algo que vuele más.` : `Te pasaste por ${f2(avg-R.target)} s. Prueba algo que vuele menos.`); }
   else if (R.type==="max"){ const g = maxGoal(); pass = avg>g; why = pass? "" : `Te faltaron ${f2(Math.max(0.01, g-avg))} s. Pista: mira la pestaña “¿Qué influye más?”.`; }
-  else { const c = cost(entry.cfg).unit, ok = avg>=1.90, cheap = c<=cheapRef()*1.001; pass = ok && cheap;
-    why = pass? "" : !ok ? "No llegó a 1,90 s. Busca un diseño que vuele más." : `Sí llegó a 1,90 s, pero cuesta ${money(c)}. Hay un diseño más barato que también lo logra.`; }
   R.last = {avg, pass, why, times:[...R.cur]}; R.cur = [];
   if (pass){ R.done = true; scene.banner = {text:"¡Reto logrado!", t:performance.now()}; confetti(); }
 }
@@ -948,19 +925,18 @@ function renderReto(){
   st.className = "status"+(R.done?" win":""); st.innerHTML = html;
 }
 
-// ======================= COSTO =======================
-function renderCost(){
-  const c = cost(state.cfg), p = predict(state.cfg).y;
-  $("#cArea").textContent = fN(c.area,1)+" cm²"; $("#cUnit").textContent = money(c.unit); $("#cTime").textContent = f2(p)+" s";
-  $("#cRatio").textContent = c.unit>0? fN(p/(c.unit*100),1)+" s" : "—";
-  const opts = [["🚀 El que más vuela: ala 10, cuerpo 8, ancho 2 cm, Bon, sin clip",{ala:10,cuerpo:8,ancho:2,papel:"Bon",clip:"NO"}],
-    ["💰 Económico: ala 10, cuerpo 4, ancho 2 cm, Bon, sin clip",{ala:10,cuerpo:4,ancho:2,papel:"Bon",clip:"NO"}],
-    ["🪶 El más barato: ala 5, cuerpo 4, ancho 2 cm, Bon, sin clip",{ala:5,cuerpo:4,ancho:2,papel:"Bon",clip:"NO"}],
-    ["🧱 Pesado: ala 10, cuerpo 8, ancho 4 cm, cartulina, con clip",{ala:10,cuerpo:8,ancho:4,papel:"Cartulina",clip:"SI"}],
-    ["👉 Tu diseño actual",{...state.cfg}]];
-  $("#costBody").innerHTML = opts.map(([n,c])=>`<tr><td style="text-align:left">${n}</td><td class="t">${f2(predict(c).y)} s</td><td>${money(cost(c).unit)}</td></tr>`).join("");
+// ======================= COMPARAR DISEÑOS =======================
+function descr(c){ return `ala ${fN(c.ala, c.ala%1?1:0)}, cuerpo ${fN(c.cuerpo,0)}, ancho ${fN(c.ancho,0)} cm, ${papelTxt(c.papel).toLowerCase().replace("bon","Bon")}, ${clipTxt(c.clip).toLowerCase()}`; }
+function renderCmp(){
+  const rows = [["🚀 El que más vuela", {ala:10,cuerpo:8,ancho:2,papel:"Bon",clip:"NO"}],
+    ["✂️ Cuerpo corto", {ala:10,cuerpo:4,ancho:2,papel:"Bon",clip:"NO"}],
+    ["🪶 El más pequeño", {ala:5,cuerpo:4,ancho:2,papel:"Bon",clip:"NO"}],
+    ["🧱 Pesado", {ala:10,cuerpo:8,ancho:4,papel:"Cartulina",clip:"SI"}],
+    ["🐢 El que menos vuela", {ala:5,cuerpo:8,ancho:2,papel:"Cartulina",clip:"NO"}],
+    ["👉 Tu diseño actual", {...state.cfg}]];
+  $("#cmpBody").innerHTML = rows.map(([n,c])=>{ const p = predict(c);
+    return `<tr${n.startsWith("👉")?' style="background:#FFF4E5"':""}><td style="text-align:left">${n}: ${descr(c)}${isMid(c)?" ★":""}</td><td class="t">${f2(p.y)} s</td><td>${f2(p.lo)} – ${f2(p.hi)} s</td></tr>`; }).join("");
 }
-["#pBon","#pCart","#pClip"].forEach(s=>$(s).addEventListener("input", ()=>{ renderCost(); renderReto(); }));
 
 // ======================= AYUDAS =======================
 const INFO = {
