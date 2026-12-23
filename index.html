@@ -194,6 +194,19 @@ dialog::backdrop{background:rgba(14,42,71,.45)}
 .eqbox .t.on{background:#E3F6EE;color:#0B6B47;font-weight:700}
 .eqbox .t.k{color:var(--ink);font-weight:700}
 .sumtab td.num{font-family:Consolas,monospace;text-align:right}
+/* normalidad */
+.nrm-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:10px}
+@media (max-width:760px){.nrm-grid{grid-template-columns:minmax(0,1fr)}}
+.nrm-grid .box{background:#F7FAFD;border:1px solid var(--line);border-radius:12px;padding:8px}
+.nrm-grid h4{margin:2px 4px 4px;font-size:14px;color:var(--ink)}
+.adbox{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+@media (max-width:600px){.adbox{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.adbox .stat .v{font-size:20px}
+.verdict-n{margin-top:10px;border-radius:12px;padding:10px 12px;font-weight:600}
+.verdict-n.ok{background:#E3F6EE;color:#0B6B47} .verdict-n.no{background:#FDECEC;color:#B33}
+.shapes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
+@media (max-width:600px){.shapes{grid-template-columns:minmax(0,1fr)}}
+.shapes div{background:var(--soft);border-radius:10px;padding:8px;font-size:13px;color:var(--ink2);text-align:center}
 footer{max-width:1320px;margin:0 auto;padding:16px 18px 28px;color:var(--muted);font-size:13px;text-align:center;line-height:1.7;border-top:1px solid var(--line)}
 footer .f-title{font-weight:800;color:var(--ink);font-size:14px}
 footer .f-authors{color:var(--ink2);font-size:14px}
@@ -324,6 +337,7 @@ footer .f-authors{color:var(--ink2);font-size:14px}
       <button role="tab" aria-selected="true" data-tab="mis">📋 Mis lanzamientos</button>
       <button role="tab" aria-selected="false" data-tab="influye">📊 ¿Qué influye más?</button>
       <button role="tab" aria-selected="false" data-tab="tus">📈 Tus resultados</button>
+      <button role="tab" aria-selected="false" data-tab="nrm">🔔 Normalidad</button>
       <button role="tab" aria-selected="false" data-tab="exp">🧪 Experimento completo</button>
       <button role="tab" aria-selected="false" data-tab="retos">🏆 Retos</button>
       <button role="tab" aria-selected="false" data-tab="como">❓ ¿Cómo funciona?</button>
@@ -372,6 +386,26 @@ footer .f-authors{color:var(--ink2);font-size:14px}
       </div>
       <div id="tusInfo" class="note" style="margin-top:4px"></div>
       <div id="tusList"></div>
+    </div>
+
+    <!-- Normalidad -->
+    <div class="panel" id="tab-nrm">
+      <p style="margin-top:0;color:var(--ink2)">Para confiar en los valores p y en los rangos de Minitab, los <b>residuos</b> (tiempo real − tiempo que predice la fórmula) deben seguir una <b>distribución normal</b> (campana de Gauss). Aquí se comprueba con la gráfica de probabilidad normal, el histograma y la prueba de <b>Anderson-Darling</b>, la que usa Minitab. <button class="info" data-info="nrm" aria-label="¿Cómo se lee?">?</button></p>
+      <div class="srcsel"><span style="font-weight:700;font-size:14px;color:var(--ink2)">Datos:</span>
+        <div class="seg" role="group" aria-label="Datos para la prueba de normalidad">
+          <button data-nsrc="real" aria-pressed="true">Nuestros 96 lanzamientos reales</button>
+          <button data-nsrc="exp" aria-pressed="false">Experimento completo (simulado)</button>
+          <button data-nsrc="mis" aria-pressed="false">Mis lanzamientos (simulados)</button>
+        </div>
+      </div>
+      <div class="note" id="nrmNote" style="margin-top:4px"></div>
+      <div id="nrmOut"></div>
+      <h3 style="margin:16px 0 6px">Cómo leer la gráfica de probabilidad normal</h3>
+      <div class="shapes">
+        <div><svg viewBox="0 0 120 80" width="100%" height="70"><line x1="10" y1="72" x2="110" y2="8" stroke="#D64545" stroke-width="2"/><path d="M12 71 L108 9" fill="none" stroke="#1E6BB8" stroke-width="5" stroke-dasharray="1 7" stroke-linecap="round"/></svg><b>Puntos sobre la recta</b><br>Los residuos son normales ✓</div>
+        <div><svg viewBox="0 0 120 80" width="100%" height="70"><line x1="10" y1="72" x2="110" y2="8" stroke="#D64545" stroke-width="2"/><path d="M12 50 Q60 75 108 6" fill="none" stroke="#1E6BB8" stroke-width="5" stroke-dasharray="1 7" stroke-linecap="round"/></svg><b>Curva en forma de U</b><br>Datos sesgados (cola larga a un lado)</div>
+        <div><svg viewBox="0 0 120 80" width="100%" height="70"><line x1="10" y1="72" x2="110" y2="8" stroke="#D64545" stroke-width="2"/><path d="M12 76 C45 70 40 45 60 40 S78 10 108 4" fill="none" stroke="#1E6BB8" stroke-width="5" stroke-dasharray="1 7" stroke-linecap="round"/></svg><b>Forma de S</b><br>Colas pesadas (valores extremos)</div>
+      </div>
     </div>
 
     <!-- Experimento completo -->
@@ -890,7 +924,7 @@ function renderLog(){
   const q = L.slice(-8).reverse();
   $("#qList").innerHTML = q.length ? q.map((r,i)=>`<div class="chip${i===0&&renderLog.fresh?" new":""}"><b>${f2(r.t)} s</b>ala ${cmTxt(r.cfg.ala)} · ${papelTxt(r.cfg.papel)}</div>`).join("") : `<span class="qempty">Aquí aparecerán tus tiempos. Prueba diseños distintos y compara.</span>`;
   $("#qAvg").textContent = cur.length ? `Promedio de este diseño: ${f2(mean(cur))} s (${cur.length})` : "";
-  renderLog.fresh = false; renderTus();
+  renderLog.fresh = false; renderTus(); renderNrm();
   const tb = $("#mineBody");
   if (!L.length){ tb.innerHTML = `<tr><td colspan="8" class="empty">Todavía no has soltado ningún helicóptero. ¡Pulsa “Soltar helicóptero”!</td></tr>`; return; }
   const mx = Math.max(...L.map(r=>r.t), 2.8);
@@ -949,7 +983,7 @@ $("#runExp").addEventListener("click", async ()=>{
   const out = $("#expOut"); out.className="";
   for (let i=0;i<runs.length;i++){ runs[i].order=i+1; runs[i].t = shoot(runs[i].cfg); if (i%4===0){ $("#expProg").style.width = ((i+1)/runs.length*100)+"%"; out.innerHTML = `<div class="empty">Lanzando helicóptero ${i+1} de ${runs.length}…</div>`; await new Promise(r=>setTimeout(r,18)); } }
   $("#expProg").style.width="100%";
-  state.exp = runs; renderTus();
+  state.exp = runs; renderTus(); renderNrm();
   const g={}; runs.forEach(r=>{(g[key(r.cfg)] ||= {cfg:r.cfg,t:[]}).t.push(r.t);});
   const ranked = Object.values(g).map(x=>({...x, m:mean(x.t)})).sort((a,b)=>b.m-a.m);
   const all = runs.map(r=>r.t), mx = ranked[0].m;
@@ -1060,6 +1094,77 @@ function renderTus(){
       <div class="val" style="color:${e>=0?"#1E6BB8":"#D64545"}">${e>=0?"+":"−"}${f2(Math.abs(e))} s</div></div>`;
   }).join("") + `<div class="eff" style="margin-top:0"><div></div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>← vuela menos</span><span>┆ Minitab</span><span>vuela más →</span></div><div></div></div>`;
 }
+// ======================= NORMALIDAD =======================
+// Residuos del modelo de 14 términos con nuestros 96 lanzamientos reales (Worksheet 5 de Minitab, en orden de fila)
+const RES96 = [0.3124,-0.01781,0.18302,-0.09115,-0.36865,0.11531,-0.18531,-0.1224,-0.23698,-0.0499,0.38885,0.06135,-0.05385,0.13281,0.12302,-0.11115,-0.04052,0.2599,-0.25385,0.03615,-0.02385,0.02698,0.20469,-0.19719,0.09885,0.41615,-0.11344,-0.09781,0.02865,-0.0699,0.04031,-0.18115,0.10344,0.09698,0.51781,-0.27698,-0.09323,-0.0201,0.2099,0.16885,-0.14115,0.14531,-0.02469,0.14302,-0.44781,-0.09781,-0.00719,-0.10698,0.24115,-0.18052,0.08219,-0.05135,-0.12802,0.3076,-0.07719,-0.07719,0.32885,-0.16115,0.00219,-0.05781,-0.44656,0.06344,0.19031,-0.03344,-0.0599,-0.00698,0.13219,-0.01781,0.22885,-0.3076,-0.1276,0.02656,0.0776,-0.22719,0.21615,0.09698,-0.03969,-0.12219,-0.07323,0.20865,0.25948,-0.02885,-0.00344,0.13677,-0.11698,-0.05865,-0.11698,-0.09344,-0.08115,-0.10885,0.05469,-0.08802,-0.26219,0.11656,0.01198,-0.01115];
+let nrmSrc = "real";
+const Phi = z=>{ const t=1/(1+0.2316419*Math.abs(z)), d=0.3989423*Math.exp(-z*z/2); const p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274)))); return z>0? 1-p : p; };
+function invPhi(p){ // Acklam
+  const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.357751867269,-30.66479806614716,2.506628277459239],
+        b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],
+        c=[-0.007784894002430293,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],
+        d=[0.007784695709041462,0.3224671290700398,2.445134137142996,3.754408661907416], pl=0.02425;
+  if (p<pl){ const q=Math.sqrt(-2*Math.log(p)); return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  if (p>1-pl){ const q=Math.sqrt(-2*Math.log(1-p)); return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  const q=p-0.5, r=q*q; return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+}
+// Anderson-Darling con la corrección y el valor p que usa Minitab
+function andersonDarling(x){
+  const v=[...x].sort((a,b)=>a-b), n=v.length, m=mean(v), s=sd(v);
+  const z=v.map(t=>Math.min(1-1e-12, Math.max(1e-12, Phi((t-m)/s))));
+  let S2=0; for (let i=0;i<n;i++) S2 += (2*i+1)*(Math.log(z[i])+Math.log(1-z[n-1-i]));
+  const A2 = -n - S2/n, a = A2*(1+0.75/n+2.25/(n*n));
+  let pv; if (a<0.2) pv=1-Math.exp(-13.436+101.14*a-223.73*a*a); else if (a<0.34) pv=1-Math.exp(-8.318+42.796*a-59.938*a*a); else if (a<0.6) pv=Math.exp(0.9177-4.279*a-1.38*a*a); else pv=Math.exp(1.2937-5.709*a+0.0186*a*a);
+  return {A2, p:Math.max(0,Math.min(1,pv)), n, m, s};
+}
+function nrmData(){
+  if (nrmSrc==="real") return {r:RES96, idx:RES96.map((_,i)=>i+1)};
+  const L = nrmSrc==="exp" ? (state.exp||[]) : state.log;
+  return {r:L.map(x=>x.t - predict(x.cfg).y), idx:L.map((_,i)=>i+1)};
+}
+function renderNrm(){
+  const {r} = nrmData();
+  $("#nrmNote").innerHTML = nrmSrc==="real"
+    ? "Residuos de los <b>96 lanzamientos reales</b> con la fórmula de 14 términos, calculados con los datos de Minitab. Es la misma gráfica de la verificación de supuestos del informe."
+    : "<b>Ojo:</b> en el simulador la variación se genera con una distribución normal a propósito, así que estos residuos casi siempre salen normales. Sirve para comparar, pero la prueba que vale es la de los <b>datos reales</b>." + (state.varLevel==="none" ? " Ahora está en “Sin variación”: los residuos valen 0 y no se puede hacer la prueba." : "");
+  const out = $("#nrmOut");
+  if (r.length < 8 || sd(r) < 1e-9){ out.innerHTML = `<div class="empty" style="margin-top:10px">${nrmSrc==="exp"?"Haz primero el Experimento completo.":"Necesitas al menos 8 lanzamientos con variación para hacer la prueba."} </div>`; return; }
+  const ad = andersonDarling(r), n = r.length, v = [...r].sort((a,b)=>a-b);
+  // ---- gráfica de probabilidad normal (como Minitab: residuo en x, porcentaje en escala normal en y)
+  const W2=420, H2=300, L=50, R=12, T=14, B=40, lo=Math.min(-0.6, v[0]-0.05), hi=Math.max(0.6, v[n-1]+0.05);
+  const X = x=>L+(x-lo)/(hi-lo)*(W2-L-R), zmax=2.9, Y = z=>T+(zmax-z)/(2*zmax)*(H2-T-B);
+  let g = `<rect x="${L}" y="${T}" width="${W2-L-R}" height="${H2-T-B}" fill="#fff" stroke="#DCE4EE"/>`;
+  [1,5,10,20,30,50,70,80,90,95,99].forEach(pc=>{ const y=Y(invPhi(pc/100)); g+=`<line x1="${L}" x2="${W2-R}" y1="${y}" y2="${y}" stroke="#EEF2F7"/><text x="${L-6}" y="${y+4}" font-size="10" text-anchor="end" fill="#6B7F96">${pc}</text>`; });
+  for (let t=Math.ceil(lo*4)/4; t<=hi+1e-9; t+=0.25){ const x=X(t); g+=`<line x1="${x}" x2="${x}" y1="${T}" y2="${H2-B}" stroke="#EEF2F7"/><text x="${x}" y="${H2-B+14}" font-size="10" text-anchor="middle" fill="#6B7F96">${fN(t,2)}</text>`; }
+  g += `<line x1="${X(ad.m-zmax*ad.s)}" y1="${Y(-zmax)}" x2="${X(ad.m+zmax*ad.s)}" y2="${Y(zmax)}" stroke="#D64545" stroke-width="2"/>`;
+  const S0 = MODELS.m14.S;
+  v.forEach((x,i)=>{ const z=invPhi((i+1-0.3)/(n+0.4)), big = nrmSrc==="real" && Math.abs(x)/(S0*Math.sqrt(1-15/96)) > 2; g+=`<circle cx="${X(x)}" cy="${Y(z)}" r="3.6" fill="${big?"#FF8A3D":"#1E6BB8"}" fill-opacity=".85"/>`; });
+  g += `<text x="${(L+W2-R)/2}" y="${H2-6}" font-size="12" text-anchor="middle" fill="#3B5573" font-weight="700">Residuo (s)</text><text x="12" y="${(T+H2-B)/2}" font-size="12" fill="#3B5573" font-weight="700" transform="rotate(-90 12 ${(T+H2-B)/2})" text-anchor="middle">Porcentaje</text>`;
+  // ---- histograma con curva normal
+  const bw=0.1, b0=Math.floor(lo/bw)*bw, nb=Math.ceil((hi-b0)/bw), cnt=Array(nb).fill(0);
+  r.forEach(x=>{ cnt[Math.min(nb-1,Math.floor((x-b0)/bw))]++; });
+  const cmax=Math.max(...cnt, n*bw*0.3989/ad.s)*1.1, XH=x=>L+(x-b0)/(nb*bw)*(W2-L-R), YH=c=>H2-B-c/cmax*(H2-T-B);
+  let h = `<rect x="${L}" y="${T}" width="${W2-L-R}" height="${H2-T-B}" fill="#fff" stroke="#DCE4EE"/>`;
+  cnt.forEach((c,i)=>{ h+=`<rect x="${XH(b0+i*bw)+1}" y="${YH(c)}" width="${XH(b0+(i+1)*bw)-XH(b0+i*bw)-2}" height="${H2-B-YH(c)}" fill="#7CB7EA" stroke="#1E6BB8"/>`; });
+  let path=""; for (let k=0;k<=80;k++){ const x=b0+k/80*nb*bw, f=n*bw*Math.exp(-(((x-ad.m)/ad.s)**2)/2)/(ad.s*Math.sqrt(2*Math.PI)); path+=(k?"L":"M")+XH(x).toFixed(1)+" "+YH(f).toFixed(1); }
+  h += `<path d="${path}" fill="none" stroke="#D64545" stroke-width="2.5"/>`;
+  for (let k=0;k<=nb;k+=2){ const x=b0+k*bw; h+=`<text x="${XH(x)}" y="${H2-B+14}" font-size="10" text-anchor="middle" fill="#6B7F96">${fN(x,1)}</text>`; }
+  (()=>{ const st = cmax>25?10:cmax>10?5:2, a=[]; for(let c=0;c<=cmax;c+=st) a.push(c); return a; })().forEach(c=>{ h+=`<text x="${L-6}" y="${YH(c)+4}" font-size="10" text-anchor="end" fill="#6B7F96">${c}</text>`; });
+  h += `<text x="${(L+W2-R)/2}" y="${H2-6}" font-size="12" text-anchor="middle" fill="#3B5573" font-weight="700">Residuo (s)</text><text x="12" y="${(T+H2-B)/2}" font-size="12" fill="#3B5573" font-weight="700" transform="rotate(-90 12 ${(T+H2-B)/2})" text-anchor="middle">Frecuencia</text>`;
+  const ok = ad.p > 0.05;
+  out.innerHTML = `<div class="adbox">
+      <div class="stat"><div class="k">Residuos (N)</div><div class="v">${n}</div></div>
+      <div class="stat"><div class="k">Desviación estándar</div><div class="v">${fN(ad.s,4)} s</div></div>
+      <div class="stat"><div class="k">Anderson-Darling (AD)</div><div class="v">${fN(ad.A2,3)}</div></div>
+      <div class="stat"><div class="k">Valor p</div><div class="v">${ad.p<0.005?"&lt; 0,005":fN(ad.p,3)}</div></div></div>
+    <div class="verdict-n ${ok?"ok":"no"}">${ok? `✅ p = ${fN(ad.p,3)} es mayor que 0,05: <b>no hay evidencia</b> de que los residuos dejen de ser normales. Se cumple el supuesto de normalidad.` : `⚠ p = ${ad.p<0.005?"&lt; 0,005":fN(ad.p,3)} es menor que 0,05: hay evidencia de que los residuos <b>no</b> son normales.`}</div>
+    <div class="nrm-grid">
+      <div class="box"><h4>Gráfica de probabilidad normal</h4><svg viewBox="0 0 ${W2} ${H2}" width="100%" role="img" aria-label="Gráfica de probabilidad normal de los residuos">${g}</svg>${nrmSrc==="real"?`<div class="note" style="margin-top:4px">🟠 Los 6 puntos naranjas son las observaciones con residuo grande que señala Minitab (filas 5, 11, 26, 35, 45 y 61).</div>`:""}</div>
+      <div class="box"><h4>Histograma con la campana normal</h4><svg viewBox="0 0 ${W2} ${H2}" width="100%" role="img" aria-label="Histograma de los residuos">${h}</svg></div>
+    </div>`;
+}
+$$("[data-nsrc]").forEach(b=>b.addEventListener("click", ()=>{ nrmSrc=b.dataset.nsrc; $$("[data-nsrc]").forEach(x=>x.setAttribute("aria-pressed", x===b)); renderNrm(); }));
+
 $$("[data-src]").forEach(b=>b.addEventListener("click", ()=>{ tusSrc=b.dataset.src; $$("[data-src]").forEach(x=>x.setAttribute("aria-pressed", x===b)); renderTus(); }));
 
 // ======================= ECUACIÓN DE MINITAB =======================
@@ -1107,6 +1212,7 @@ function renderCmp(){
 
 // ======================= AYUDAS =======================
 const INFO = {
+  nrm:["¿Cómo se lee la prueba de normalidad?","<p><b>Residuo</b> = tiempo real − tiempo que predice la fórmula. Si la fórmula es buena, los residuos son solo “ruido” y deben formar una campana de Gauss.</p><ul><li><b>Gráfica de probabilidad normal:</b> si los puntos siguen la línea roja, los residuos son normales. Se usa la misma escala que Minitab (porcentaje en escala normal).</li><li><b>Histograma:</b> las barras deben parecerse a la campana roja.</li><li><b>Anderson-Darling:</b> mide qué tanto se alejan los puntos de la línea. Si el <b>valor p es mayor que 0,05</b>, no hay evidencia para decir que no son normales.</li></ul><p>Con nuestros 96 lanzamientos reales: AD = 0,580 y p = 0,128, así que se cumple el supuesto.</p>"],
   trayectoria:["¿Por qué se desvía el helicóptero?","<p>Un helicóptero de papel casi nunca cae perfectamente recto. Las dos causas principales son:</p><ul><li><b>Corriente de aire:</b> una brisa lateral lo empuja hacia un lado a velocidad casi constante. En la ecuación es el término <b>v<sub>aire</sub>·t</b>.</li><li><b>Bamboleo del giro:</b> al girar, el helicóptero describe una pequeña espiral y se balancea de un lado a otro. En la ecuación es el término <b>A·sen(ω·t)</b>.</li></ul><p>En vertical cae casi a <b>velocidad constante</b> (su velocidad terminal, porque las aspas frenan la caída): <b>y(t) = 2 − v·t</b>, con v = 2 m ÷ tiempo de vuelo.</p><p>La línea naranja se dibuja con esa ecuación. El desvío es <b>ilustrativo</b>: en nuestro experimento solo medimos el tiempo. Por eso no cambia el tiempo de vuelo, que sigue saliendo de Minitab. Con “Método mejorado” el viento y el bamboleo bajan a la mitad; con “Sin variación” cae recto.</p>"],
   tus:["¿Cómo se calcula “Tus resultados”?","<p>Para cada cambio se separan tus lanzamientos en dos grupos: los de la medida larga y los de la corta. El efecto es <b>promedio del grupo largo − promedio del grupo corto</b>. Es el mismo cálculo que hace Minitab para los efectos principales.</p><p>Si al comparar también cambiaste otra cosa (por ejemplo, el papel), los dos efectos se <b>mezclan</b> y el resultado puede salir muy distinto al de Minitab; el simulador te avisa. Con el <b>Experimento completo</b> todas las combinaciones aparecen el mismo número de veces, por eso sus barras salen parecidas a las de Minitab.</p>"],
   ecu:["¿Cómo se lee la ecuación de Minitab?","<p>Minitab escribe un término por cada nivel. Por ejemplo, <b>−0,2093 Long_Ala_5 + 0,2093 Long_Ala_10</b> quiere decir: si el ala mide 5 cm se resta 0,2093; si mide 10 cm se suma 0,2093.</p><p>En las interacciones, los números después del nombre son los niveles de cada factor en orden: <b>Long_Ala*Tipo_Papel_10 Bon</b> se usa cuando el ala mide 10 cm <b>y</b> el papel es Bon.</p><p>Para un diseño, se suman la constante y los términos que coinciden con sus niveles (en verde). Es la misma fórmula que la versión codificada (±1), solo que escrita de otra forma.</p>"],
@@ -1136,7 +1242,7 @@ $$("[role=tab]").forEach(b=>b.addEventListener("click", ()=>selectTab(b.dataset.
 resize(); resizePreview(); renderCfg(); renderEff(); renderLog(); requestAnimationFrame(frame);
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
 setVar("real");
-window.__sim = {predict, state, setVar, sigma, EQ, renderTus, newTraj, launch, scene, step:(ms)=>{ let t=scene.lastNow||1000; for(let i=0;i<ms/16;i++){ t+=16; frameOnce(t); } }};
+window.__sim = {predict, state, setVar, sigma, EQ, renderTus, newTraj, andersonDarling, RES96, launch, scene, step:(ms)=>{ let t=scene.lastNow||1000; for(let i=0;i<ms/16;i++){ t+=16; frameOnce(t); } }};
 })();
 </script>
 </body>
