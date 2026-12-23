@@ -176,6 +176,24 @@ dialog::backdrop{background:rgba(14,42,71,.45)}
 .field.off{opacity:.55}
 .field.off .lbl{flex-wrap:wrap}.field.off .lbl::after{content:"no cambia el tiempo en esta fórmula";font-weight:500;font-size:12px;color:var(--muted);flex-basis:100%}
 .pill.m{background:#FFF1DE;color:#B85A00}
+/* trayectoria */
+.traj{margin-top:12px;background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--ink2)}
+.traj h4{margin:0 0 4px;font-size:15px;color:var(--ink);display:flex;align-items:center;gap:6px}
+.traj .verdict{font-weight:700;color:var(--ink);margin:2px 0 6px}
+.traj .verdict.ok{color:var(--ok)} .traj .verdict.off{color:#B85A00}
+.traj .eqs{font-family:Consolas,"Courier New",monospace;font-size:13px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;line-height:1.6;color:var(--ink);overflow-x:auto;white-space:nowrap}
+.traj .eqs .c{color:var(--muted);font-family:"Segoe UI",sans-serif;font-size:12px;white-space:normal}
+/* tus resultados */
+.srcsel{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:6px}
+.eff .cmp{font-size:12px;color:var(--muted);margin-top:2px}
+.eff .mix{font-size:12px;color:#B85A00;margin-top:2px}
+.eff .b.mn{background:transparent!important;border:2px dashed #8FA3BA}
+/* ecuación de Minitab */
+.eqbox{font-family:Consolas,"Courier New",monospace;font-size:13px;line-height:2;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:#9AA9BA;word-break:break-word}
+.eqbox .t{padding:2px 4px;border-radius:6px;white-space:nowrap}
+.eqbox .t.on{background:#E3F6EE;color:#0B6B47;font-weight:700}
+.eqbox .t.k{color:var(--ink);font-weight:700}
+.sumtab td.num{font-family:Consolas,monospace;text-align:right}
 footer{max-width:1320px;margin:0 auto;padding:16px 18px 28px;color:var(--muted);font-size:13px;text-align:center;line-height:1.7;border-top:1px solid var(--line)}
 footer .f-title{font-weight:800;color:var(--ink);font-size:14px}
 footer .f-authors{color:var(--ink2);font-size:14px}
@@ -223,6 +241,10 @@ footer .f-authors{color:var(--ink2);font-size:14px}
         <button data-var="none" aria-pressed="false">Sin variación</button>
       </div>
       <div class="vnote" id="varNote"></div>
+    </div>
+    <div class="traj" id="traj">
+      <h4>📐 Trayectoria del último lanzamiento <button class="info" data-info="trayectoria" aria-label="¿Por qué se desvía?">?</button></h4>
+      <div id="trajBody">Suelta el helicóptero para ver su trayectoria (la línea naranja) y su ecuación.</div>
     </div>
     <div class="retobar" id="retoBar" hidden></div>
   </section>
@@ -301,9 +323,11 @@ footer .f-authors{color:var(--ink2);font-size:14px}
     <div class="tabs" role="tablist">
       <button role="tab" aria-selected="true" data-tab="mis">📋 Mis lanzamientos</button>
       <button role="tab" aria-selected="false" data-tab="influye">📊 ¿Qué influye más?</button>
+      <button role="tab" aria-selected="false" data-tab="tus">📈 Tus resultados</button>
       <button role="tab" aria-selected="false" data-tab="exp">🧪 Experimento completo</button>
       <button role="tab" aria-selected="false" data-tab="retos">🏆 Retos</button>
       <button role="tab" aria-selected="false" data-tab="como">❓ ¿Cómo funciona?</button>
+      <button role="tab" aria-selected="false" data-tab="ecu">📐 Ecuación de Minitab</button>
     </div>
 
     <!-- Mis lanzamientos -->
@@ -335,6 +359,19 @@ footer .f-authors{color:var(--ink2);font-size:14px}
       <h3 style="margin:18px 0 6px">Compara diseños</h3>
       <p style="margin-top:0;color:var(--ink2)">Tiempo promedio que predice la fórmula para algunos diseños de referencia y para el tuyo.</p>
       <div class="tablewrap" style="max-height:none"><table><thead><tr><th style="text-align:left">Diseño</th><th>Tiempo esperado</th><th>En 95 de cada 100 lanzamientos</th></tr></thead><tbody id="cmpBody"></tbody></table></div>
+    </div>
+
+    <!-- Tus resultados -->
+    <div class="panel" id="tab-tus">
+      <p style="margin-top:0;color:var(--ink2)">Lo mismo que “¿Qué influye más?”, pero calculado con <b>tus lanzamientos</b>: cambia cada vez que sueltas un helicóptero. Cada barra es el promedio de tus lanzamientos con la medida larga menos el promedio con la corta. La línea punteada es el valor de Minitab. <button class="info" data-info="tus" aria-label="¿Cómo se calcula?">?</button></p>
+      <div class="srcsel"><span class="lbl2" style="font-weight:700;font-size:14px;color:var(--ink2)">Usar:</span>
+        <div class="seg" role="group" aria-label="Datos a usar">
+          <button data-src="mis" aria-pressed="true">Mis lanzamientos</button>
+          <button data-src="exp" aria-pressed="false">Experimento completo</button>
+        </div>
+      </div>
+      <div id="tusInfo" class="note" style="margin-top:4px"></div>
+      <div id="tusList"></div>
     </div>
 
     <!-- Experimento completo -->
@@ -437,6 +474,15 @@ S = 0,2042 s · R² = 71,91 % · R² ajustado = 70,35 % · R² predicho = 68,04 
 Valores p: A, D, AD y CD &lt; 0,001 · C = 0,050 (se mantiene por jerarquía, porque CD es significativa)
 Falta de ajuste: p = 0,242 · Rango del 95 %: predicción ± 1,9867 · √(S² + EE²)</div>
       </details>
+    </div>
+
+    <!-- Ecuación de Minitab -->
+    <div class="panel" id="tab-ecu">
+      <p style="margin-top:0;color:var(--ink2)">Esta es la ecuación <b>tal como la entrega Minitab</b>, escrita con los factores y sus niveles (<i>ecuación de regresión en unidades no codificadas</i>). Cada término se usa solo si tu diseño tiene ese nivel: los que aplican a tu diseño están <b style="color:#0B6B47">en verde</b>, y al sumarlos se obtiene el tiempo esperado. <button class="info" data-info="ecu" aria-label="¿Cómo se lee?">?</button></p>
+      <div class="note" id="ecuHead" style="margin:0 0 10px"></div>
+      <div class="eqbox" id="ecuBox"></div>
+      <h3 style="margin:16px 0 6px">Suma para tu diseño</h3>
+      <div class="tablewrap" style="max-height:none"><table class="sumtab"><thead><tr><th style="text-align:left">Término de Minitab</th><th>Coeficiente</th></tr></thead><tbody id="ecuSum"></tbody></table></div>
     </div>
   </section>
 </main>
@@ -548,7 +594,67 @@ window.addEventListener("resize", ()=>{ resize(); resizePreview(); drawPreview()
 
 function startY(c){ return TOP + 24; }
 function endY(c){ return FLOOR - c.cuerpo*SCALE - 3; }
-function ease(u){ const a=0.12; return u<a ? (u*u/(2*a))/(1-a/2) : (u-a/2)/(1-a/2); }
+// ---------- Trayectoria ----------
+// Modelo sencillo: vertical a velocidad constante y(t) = 2 − v·t (v = 2 m / tiempo de vuelo);
+// horizontal x(t) = va·t + A·sen(ω·t)  (va = corriente de aire, A·sen = bamboleo del giro). x en cm.
+const X0 = 330, F_BAMB = 0.9;
+function trajX(tr, t){ return tr ? tr.va*t + tr.A*Math.sin(tr.w*t) : 0; }
+function newTraj(T){
+  const vk = state.varLevel==="real" ? 1 : state.varLevel==="mejor" ? 0.5 : 0;
+  const va = Math.max(-10, Math.min(10, randn()*3.5*vk));          // cm/s
+  const A = vk ? (2 + Math.random()*4)*vk : 0;                     // cm
+  const w = 2*Math.PI*F_BAMB;                                       // rad/s
+  const tr = {va, A, w, T, v: H_M/T};
+  tr.dx = trajX(tr, T); tr.wind = va*T; tr.bamb = A*Math.sin(w*T);
+  return tr;
+}
+function drawTraj(c){
+  const tr = scene.traj; if (!tr || scene.phase==="idle" && !scene.result) return;
+  const tEnd = scene.phase==="falling" ? scene.simEl : tr.T, y0 = startY(c), y1 = endY(c);
+  ctx.save();
+  // vertical de referencia (caída perfectamente recta)
+  ctx.setLineDash([4,6]); ctx.strokeStyle="rgba(14,42,71,.35)"; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(X0, y0); ctx.lineTo(X0, FLOOR+20); ctx.stroke();
+  // trayectoria calculada con la ecuación
+  ctx.setLineDash([]); ctx.strokeStyle="rgba(255,122,40,.9)"; ctx.lineWidth=3; ctx.lineCap="round"; ctx.beginPath();
+  const n = 80;
+  for (let i=0;i<=n;i++){ const t = tEnd*i/n, x = X0 + trajX(tr,t)*PX_M/100, y = y0 + (y1-y0)*(t/tr.T); i? ctx.lineTo(x,y) : ctx.moveTo(x,y); }
+  ctx.stroke();
+  if (scene.phase!=="falling"){
+    const xe = X0 + tr.dx*PX_M/100;
+    ctx.fillStyle="#FF7A28"; ctx.beginPath(); ctx.arc(xe, FLOOR+20, 6, 0, 7); ctx.fill();
+    if (Math.abs(tr.dx) >= 0.5){
+      ctx.strokeStyle="#0E2A47"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(X0, FLOOR+40); ctx.lineTo(xe, FLOOR+40); ctx.stroke();
+      ctx.fillStyle="#0E2A47"; ctx.font="bold 14px Segoe UI, sans-serif"; ctx.textAlign = tr.dx>0? "left":"right";
+      ctx.fillText(`${tr.dx>0?"→ ":"← "}${fN(Math.abs(tr.dx),1)} cm`, xe + (tr.dx>0? 10 : -10), FLOOR+45);
+    }
+  }
+  ctx.restore();
+}
+function trajVerdict(tr){
+  const d = Math.abs(tr.dx);
+  if (state.varLevel==="none" || d < 0.05) return {ok:true, txt:"Cayó perfectamente recto: sin variación no hay viento ni bamboleo."};
+  if (d <= 5) return {ok:true, txt:`Cayó recto, en el centro del blanco (se movió solo ${fN(d,1)} cm).`};
+  const lado = tr.dx>0 ? "a la derecha" : "a la izquierda";
+  const causa = Math.abs(tr.wind) >= Math.abs(tr.bamb) ? "sobre todo por la corriente de aire" : "sobre todo por el bamboleo del giro";
+  return {ok:false, txt:`Se desvió ${fN(d,1)} cm ${lado}, ${causa}.`};
+}
+function renderTraj(){
+  const tr = scene.traj; if (!tr) return;
+  const v = tr.v, k = tr.va/v, wv = tr.w/v, V = trajVerdict(tr);
+  const sg = x=> x<0 ? "− "+fN(Math.abs(x),2) : "+ "+fN(x,2);
+  const nf = (x,d=2)=> (x<0?"−":"")+fN(Math.abs(x),d);
+  const xt = tr.A ? `x(t) = ${nf(tr.va)}·t ${sg(tr.A)}·sen(${fN(tr.w,2)}·t)` : `x(t) = 0`;
+  const xy = tr.A ? `x(y) = ${nf(k)}·(2 − y) ${sg(tr.A)}·sen(${fN(wv,2)}·(2 − y))` : `x(y) = 0`;
+  $("#trajBody").innerHTML = `<div class="verdict ${V.ok?"ok":"off"}">${V.ok?"✅":"↗️"} ${V.txt}</div>
+    <div class="eqs">
+      Vertical:&nbsp;&nbsp;&nbsp;y(t) = 2 − ${fN(v,3)}·t &nbsp;&nbsp;<span class="c">(y en m; v = 2 m ÷ ${f2(tr.T)} s)</span><br>
+      Horizontal: ${xt} &nbsp;&nbsp;<span class="c">(x en cm; viento ${nf(tr.va)} cm/s, bamboleo ${fN(tr.A,2)} cm a ${fN(F_BAMB,1)} vueltas/s)</span><br>
+      Trayectoria: ${xy}<br>
+      Desvío al tocar el piso: x(${f2(tr.T)}) = ${nf(tr.wind)} ${sg(tr.bamb)} = <b>${nf(tr.dx,1)} cm</b>
+    </div>
+    <div class="c" style="font-size:12px;margin-top:6px">El desvío es <b>ilustrativo</b>: en el experimento solo medimos el tiempo, no el desvío. No cambia el tiempo de vuelo, que sigue saliendo de la fórmula de Minitab.</div>`;
+}
 
 function drawSky(t){
   const g = ctx.createLinearGradient(0,0,0,FLOOR); g.addColorStop(0,"#5DB8FF"); g.addColorStop(.65,"#BFE3FF"); g.addColorStop(1,"#FFE9C9");
@@ -646,10 +752,9 @@ function frame(now){
   } else if (scene.phase==="falling"){
     const dtS = dtR*state.speed; scene.simEl = Math.min(scene.T, scene.simEl + dtS); const u = scene.simEl/scene.T;
     scene.clamp = Math.min(1, scene.clamp + dtR*6);
-    scene.y = startY(c) + (endY(c)-startY(c))*ease(u);
-    const sway = scene.amp*Math.sin(2*Math.PI*0.9*scene.simEl + scene.phase0)*Math.min(1,u*4);
-    scene.x = 330 + sway + scene.drift*u;
-    scene.omega = scene.omegaMax*Math.min(1,u/0.12); scene.theta += scene.omega*dtS; scene.tilt = 0.05*Math.sin(2*Math.PI*0.9*scene.simEl+scene.phase0+1)*Math.min(1,u*4);
+    scene.y = startY(c) + (endY(c)-startY(c))*u;   // velocidad constante (terminal): y(t) = 2 − v·t
+    scene.x = X0 + trajX(scene.traj, scene.simEl)*PX_M/100;
+    scene.omega = scene.omegaMax*Math.min(1,u/0.12); scene.theta += scene.omega*dtS; scene.tilt = scene.traj.A ? 0.05*Math.sin(scene.traj.w*scene.simEl+1)*Math.min(1,u*4) : 0;
     if (u>=1) land(now);
   } else if (scene.phase==="landed"){
     const e = (now - scene.landT)/1000;
@@ -657,14 +762,11 @@ function frame(now){
     scene.tilt += ((scene.tiltTarget) - scene.tilt)*Math.min(1, dtR*6);
     scene.y = endY(c) - 10*Math.max(0, Math.sin(Math.min(e,0.35)/0.35*Math.PI))*Math.max(0,1-e*2);
   }
-  // estela
-  if (scene.phase==="falling"){ scene.trail.push({x:scene.lastTip?.x ?? scene.x, y:scene.lastTip?.y ?? scene.y}); if (scene.trail.length>22) scene.trail.shift(); }
-  else if (scene.trail.length) scene.trail.shift();
 
   // ---- dibujo ----
   const sx = cv.width/W, sy = cv.height/Hh;
   ctx.setTransform(sx,0,0,sy,0,0);
-  drawSky(now); drawFloor(); drawTower(); drawShadow(); drawTrail();
+  drawSky(now); drawFloor(); drawTower(); drawShadow(); drawTraj(c);
   const blur = scene.phase==="falling" ? Math.min(1, scene.omega/20) : 0;
   const tip = drawHeli(ctx, scene.x, scene.y, scene.theta, c, SCALE, {tilt:scene.tilt, blur});
   scene.lastTip = {x: scene.x + tip.x, y: scene.y + tip.y};
@@ -678,8 +780,8 @@ function launch(){
   if (scene.phase==="countdown" || scene.phase==="falling") return;
   hideResult();
   state.shotCfg = {...state.cfg};
-  scene.result = null; scene.trail = []; scene.simEl = 0; scene.tilt = 0;
-  scene.T = shoot(state.shotCfg);
+  scene.result = null; scene.simEl = 0; scene.tilt = 0;
+  scene.T = shoot(state.shotCfg); scene.traj = newTraj(scene.T);
   $("#goBtn").disabled = true;
   if (state.countdown && state.speed<=1){ scene.phase="countdown"; scene.cdStart = performance.now(); }
   else beginFall(performance.now());
@@ -687,21 +789,18 @@ function launch(){
 function beginFall(now){
   const c = state.shotCfg; scene.phase = "falling"; scene.simEl = 0;
   scene.omegaMax = 2*Math.PI*(2.2 + 0.16*c.ala)*(c.papel==="Bon"?1:0.85);
-  const vk = state.varLevel==="real" ? 1 : state.varLevel==="mejor" ? 0.5 : 0;
-  scene.amp = vk ? 10+Math.random()*16*vk : 6; scene.phase0 = Math.random()*6.28;
-  scene.drift = (Math.random()-0.5)*80*vk;
 }
 function land(now){
   const c = state.shotCfg; scene.phase = "landed"; scene.landT = now; scene.simEl = scene.T;
   scene.tiltTarget = (Math.random()<0.5?-1:1)*(0.18+Math.random()*0.15);
   for (let i=0;i<22;i++){ const a = Math.PI + Math.random()*Math.PI; scene.particles.push({x:scene.x+(Math.random()-0.5)*30, y:FLOOR-2, vx:Math.cos(a)*(30+Math.random()*70), vy:Math.sin(a)*(20+Math.random()*50), g:120, life:.8, max:.8, size:2+Math.random()*3, color:"rgba(150,110,70,.7)"}); }
   const t = scene.T, p = predict(c).y, rec = state.best===null || t>state.best;
-  const entry = {n:state.log.length+1, cfg:{...c}, t, pred:p, varOn:state.variation, varLvl:state.varLevel, model:state.model};
+  const entry = {n:state.log.length+1, cfg:{...c}, t, pred:p, varOn:state.variation, varLvl:state.varLevel, model:state.model, dx:scene.traj.dx};
   state.log.push(entry); if (rec) state.best = t;
   scene.result = {t};
   showResult(t, p, rec && state.log.length>1);
   if (rec && state.log.length>1){ scene.banner = {text:"¡Nuevo récord!", t:now}; confetti(); }
-  retoLanding(entry);
+  retoLanding(entry); renderTraj();
   $("#goBtn").disabled = false;
   renderLog.fresh = true; renderLog(); renderReto();
   setTimeout(()=>{ if (scene.phase==="landed") { scene.phase="idle"; } }, 1400);
@@ -738,7 +837,7 @@ function renderCfg(){
   const pos = v=>Math.max(0,Math.min(100,(v-1)/2*100));
   $("#expFill").style.left = pos(p.lo)+"%"; $("#expFill").style.width = (pos(p.hi)-pos(p.lo))+"%"; $("#expDot").style.left = pos(p.y)+"%";
   $("#midWarn").classList.toggle("show", isMid(state.cfg));
-  drawPreview(); renderLog(); renderCmp(); renderReto();
+  drawPreview(); renderLog(); renderCmp(); renderEcu(); renderReto();
 }
 const pv = $("#preview"), pctx = pv.getContext("2d");
 function resizePreview(){ const r = pv.getBoundingClientRect(), d = Math.min(2.5, window.devicePixelRatio||1); pv.width = Math.max(1,Math.round(r.width*d)); pv.height = Math.max(1,Math.round(r.height*d)); }
@@ -791,7 +890,7 @@ function renderLog(){
   const q = L.slice(-8).reverse();
   $("#qList").innerHTML = q.length ? q.map((r,i)=>`<div class="chip${i===0&&renderLog.fresh?" new":""}"><b>${f2(r.t)} s</b>ala ${cmTxt(r.cfg.ala)} · ${papelTxt(r.cfg.papel)}</div>`).join("") : `<span class="qempty">Aquí aparecerán tus tiempos. Prueba diseños distintos y compara.</span>`;
   $("#qAvg").textContent = cur.length ? `Promedio de este diseño: ${f2(mean(cur))} s (${cur.length})` : "";
-  renderLog.fresh = false;
+  renderLog.fresh = false; renderTus();
   const tb = $("#mineBody");
   if (!L.length){ tb.innerHTML = `<tr><td colspan="8" class="empty">Todavía no has soltado ningún helicóptero. ¡Pulsa “Soltar helicóptero”!</td></tr>`; return; }
   const mx = Math.max(...L.map(r=>r.t), 2.8);
@@ -802,7 +901,7 @@ function csv(rows, name){
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt],{type:"text/csv;charset=utf-8"})); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
 }
 $("#dlMine").addEventListener("click", ()=>{ if(!state.log.length) return info("sinDatos");
-  csv([["Numero","Ala_cm","Cuerpo_cm","Ancho_cm","Papel","Clip","Tiempo_s","Esperado_s","Variacion","Formula"], ...state.log.map(r=>[r.n,r.cfg.ala,r.cfg.cuerpo,r.cfg.ancho,r.cfg.papel,r.cfg.clip,r.t,+r.pred.toFixed(4),VAR_TXT[r.varLvl||(r.varOn?"real":"none")],r.model==="m5"?"5 terminos":"14 terminos"])], "mis_lanzamientos.csv"); });
+  csv([["Numero","Ala_cm","Cuerpo_cm","Ancho_cm","Papel","Clip","Tiempo_s","Esperado_s","Desvio_cm","Variacion","Formula"], ...state.log.map(r=>[r.n,r.cfg.ala,r.cfg.cuerpo,r.cfg.ancho,r.cfg.papel,r.cfg.clip,r.t,+r.pred.toFixed(4),+(r.dx||0).toFixed(1),VAR_TXT[r.varLvl||(r.varOn?"real":"none")],r.model==="m5"?"5 terminos":"14 terminos"])], "mis_lanzamientos.csv"); });
 $("#clrMine").addEventListener("click", ()=>{ if (state.log.length && confirm("¿Borrar todos tus lanzamientos?")) { state.log=[]; state.best=null; renderLog(); renderReto(); } });
 
 // ======================= QUÉ INFLUYE =======================
@@ -850,7 +949,7 @@ $("#runExp").addEventListener("click", async ()=>{
   const out = $("#expOut"); out.className="";
   for (let i=0;i<runs.length;i++){ runs[i].order=i+1; runs[i].t = shoot(runs[i].cfg); if (i%4===0){ $("#expProg").style.width = ((i+1)/runs.length*100)+"%"; out.innerHTML = `<div class="empty">Lanzando helicóptero ${i+1} de ${runs.length}…</div>`; await new Promise(r=>setTimeout(r,18)); } }
   $("#expProg").style.width="100%";
-  state.exp = runs;
+  state.exp = runs; renderTus();
   const g={}; runs.forEach(r=>{(g[key(r.cfg)] ||= {cfg:r.cfg,t:[]}).t.push(r.t);});
   const ranked = Object.values(g).map(x=>({...x, m:mean(x.t)})).sort((a,b)=>b.m-a.m);
   const all = runs.map(r=>r.t), mx = ranked[0].m;
@@ -925,6 +1024,74 @@ function renderReto(){
   st.className = "status"+(R.done?" win":""); st.innerHTML = html;
 }
 
+// ======================= TUS RESULTADOS =======================
+// [texto, factor, nivel "largo" (el que suma en el efecto), nivel corto, valor de Minitab]
+const TUS = [
+  ["Alargar el ala (5 → 10 cm)", "ala", 10, 5, 0.4185],
+  ["Cambiar a cartulina (en vez de Bon)", "papel", "Cartulina", "Bon", -0.3931],
+  ["Ensanchar el cuerpo (2 → 4 cm)", "ancho", 4, 2, -0.0827],
+  ["Quitar el clip", "clip", "NO", "SI", 0.0631],
+  ["Alargar el cuerpo (4 → 8 cm)", "cuerpo", 8, 4, 0.0119],
+];
+const FNAME = {ala:"el ala", papel:"el papel", ancho:"el ancho", clip:"el clip", cuerpo:"el cuerpo"};
+let tusSrc = "mis";
+function renderTus(){
+  const runs = (tusSrc==="exp" ? (state.exp||[]) : state.log).filter(r=>!isMid(r.cfg));
+  const all = tusSrc==="exp" ? (state.exp||[]).length : state.log.length;
+  const mid = all - runs.length;
+  $("#tusInfo").innerHTML = !all
+    ? (tusSrc==="exp" ? "Todavía no has hecho el <b>Experimento completo</b>. Ve a esa pestaña y pulsa “Hacer el experimento”." : "Todavía no has soltado ningún helicóptero. Suelta varios con <b>medidas distintas</b> y mira cómo aparecen las barras.")
+    : `Se usan <b>${runs.length}</b> lanzamientos${mid? ` (no se cuentan ${mid} con medidas medias ★, porque no son ni cortas ni largas)`:""}. Consejo: para medir bien un cambio, cambia <b>una sola cosa</b> a la vez.`;
+  const mx = 0.6;
+  $("#tusList").innerHTML = TUS.map(([txt,f,hi,lo,mv])=>{
+    const H = runs.filter(r=>r.cfg[f]===hi), L = runs.filter(r=>r.cfg[f]===lo);
+    const mpos = 50 + Math.max(-50,Math.min(50, mv/mx*50));
+    const mline = `<div style="position:absolute;top:-4px;bottom:-4px;left:${mpos}%;border-left:2px dashed #0E2A47;opacity:.55"></div>`;
+    if (!H.length || !L.length){
+      const falta = !H.length && !L.length ? "Lanza con las dos medidas" : `Falta lanzar: ${!H.length? (typeof hi==="number"? hi+" cm" : (f==="clip"? "sin clip" : papelTxt(hi).toLowerCase())) : (typeof lo==="number"? lo+" cm" : (f==="clip"? "con clip" : papelTxt(lo)))}`;
+      return `<div class="eff"><div>${txt}<div class="cmp">${falta} (${H.length} y ${L.length})</div></div><div class="track"><div class="mid"></div>${mline}</div><div class="val" style="color:var(--muted)">—</div></div>`;
+    }
+    const e = mean(H.map(r=>r.t)) - mean(L.map(r=>r.t));
+    const w = Math.min(50, Math.abs(e)/mx*50), left = e>=0? 50 : 50-w;
+    // ¿se mezcla con otro factor? (los dos grupos no tienen la misma proporción de otro factor)
+    const mixed = TUS.filter(([, g, ghi])=>g!==f).filter(([, g, ghi])=>{ const ph = H.filter(r=>r.cfg[g]===ghi).length/H.length, pl = L.filter(r=>r.cfg[g]===ghi).length/L.length; return Math.abs(ph-pl) > 0.25; }).map(([, g])=>FNAME[g]);
+    return `<div class="eff"><div>${txt}<div class="cmp">Tú: ${e>=0?"+":"−"}${f2(Math.abs(e))} s · Minitab: ${mv>=0?"+":"−"}${f2(Math.abs(mv))} s · ${L.length} y ${H.length} lanzamientos</div>${mixed.length? `<div class="mix">⚠ Mezclado con ${mixed.join(", ")}: también cambiaste eso.</div>`:""}</div>
+      <div class="track"><div class="mid"></div>${mline}<div class="b" style="left:${left}%;width:${w}%;background:${e>=0?"linear-gradient(90deg,#7CC4FF,#1E6BB8)":"linear-gradient(90deg,#FF7A59,#FFB199)"}"></div></div>
+      <div class="val" style="color:${e>=0?"#1E6BB8":"#D64545"}">${e>=0?"+":"−"}${f2(Math.abs(e))} s</div></div>`;
+  }).join("") + `<div class="eff" style="margin-top:0"><div></div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>← vuela menos</span><span>┆ Minitab</span><span>vuela más →</span></div><div></div></div>`;
+}
+$$("[data-src]").forEach(b=>b.addEventListener("click", ()=>{ tusSrc=b.dataset.src; $$("[data-src]").forEach(x=>x.setAttribute("aria-pressed", x===b)); renderTus(); }));
+
+// ======================= ECUACIÓN DE MINITAB =======================
+// Texto copiado del proyecto de Minitab (ecuación de regresión con factores y niveles)
+const EQ_TXT = {
+  m14: "1,4997 - 0,2093 Long_Ala_5 + 0,2093 Long_Ala_10 - 0,0059 Long_Cuerpo_4 + 0,0059 Long_Cuerpo_8 + 0,0414 Ancho_Cuerpo_2 - 0,0414 Ancho_Cuerpo_4 + 0,1966 Tipo_Papel_Bon - 0,1966 Tipo_Papel_Cartulina - 0,0316 Clip_SI + 0,0316 Clip_NO + 0,0422 Long_Ala*Long_Cuerpo_5 4 - 0,0422 Long_Ala*Long_Cuerpo_5 8 - 0,0422 Long_Ala*Long_Cuerpo_10 4 + 0,0422 Long_Ala*Long_Cuerpo_10 8 - 0,0276 Long_Ala*Ancho_Cuerpo_5 2 + 0,0276 Long_Ala*Ancho_Cuerpo_5 4 + 0,0276 Long_Ala*Ancho_Cuerpo_10 2 - 0,0276 Long_Ala*Ancho_Cuerpo_10 4 - 0,0932 Long_Ala*Tipo_Papel_5 Bon + 0,0932 Long_Ala*Tipo_Papel_5 Cartulina + 0,0932 Long_Ala*Tipo_Papel_10 Bon - 0,0932 Long_Ala*Tipo_Papel_10 Cartulina + 0,0128 Long_Ala*Clip_5 SI - 0,0128 Long_Ala*Clip_5 NO - 0,0128 Long_Ala*Clip_10 SI + 0,0128 Long_Ala*Clip_10 NO + 0,0145 Long_Cuerpo*Ancho_Cuerpo_4 2 - 0,0145 Long_Cuerpo*Ancho_Cuerpo_4 4 - 0,0145 Long_Cuerpo*Ancho_Cuerpo_8 2 + 0,0145 Long_Cuerpo*Ancho_Cuerpo_8 4 + 0,0136 Long_Cuerpo*Clip_4 SI - 0,0136 Long_Cuerpo*Clip_4 NO - 0,0136 Long_Cuerpo*Clip_8 SI + 0,0136 Long_Cuerpo*Clip_8 NO + 0,0853 Ancho_Cuerpo*Tipo_Papel_2 Bon - 0,0853 Ancho_Cuerpo*Tipo_Papel_2 Cartulina - 0,0853 Ancho_Cuerpo*Tipo_Papel_4 Bon + 0,0853 Ancho_Cuerpo*Tipo_Papel_4 Cartulina + 0,0426 Long_Ala*Long_Cuerpo*Ancho_Cuerpo_5 4 2 - 0,0426 Long_Ala*Long_Cuerpo*Ancho_Cuerpo_5 4 4 - 0,0426 Long_Ala*Long_Cuerpo*Ancho_Cuerpo_5 8 2 + 0,0426 Long_Ala*Long_Cuerpo*Ancho_Cuerpo_5 8 4 - 0,0426 Long_Ala*Long_Cuerpo*Ancho_Cuerpo_10 4 2 + 0,0426 Long_Ala*Long_Cuerpo*Ancho_Cuerpo_10 4 4 + 0,0426 Long_Ala*Long_Cuerpo*Ancho_Cuerpo_10 8 2 - 0,0426 Long_Ala*Long_Cuerpo*Ancho_Cuerpo_10 8 4 - 0,0441 Long_Ala*Long_Cuerpo*Clip_5 4 SI + 0,0441 Long_Ala*Long_Cuerpo*Clip_5 4 NO + 0,0441 Long_Ala*Long_Cuerpo*Clip_5 8 SI - 0,0441 Long_Ala*Long_Cuerpo*Clip_5 8 NO + 0,0441 Long_Ala*Long_Cuerpo*Clip_10 4 SI - 0,0441 Long_Ala*Long_Cuerpo*Clip_10 4 NO - 0,0441 Long_Ala*Long_Cuerpo*Clip_10 8 SI + 0,0441 Long_Ala*Long_Cuerpo*Clip_10 8 NO",
+  m5: "1,4997 - 0,2093 Long_Ala_5 + 0,2093 Long_Ala_10 + 0,0414 Ancho_Cuerpo_2 - 0,0414 Ancho_Cuerpo_4 + 0,1966 Tipo_Papel_Bon - 0,1966 Tipo_Papel_Cartulina - 0,0932 Long_Ala*Tipo_Papel_5 Bon + 0,0932 Long_Ala*Tipo_Papel_5 Cartulina + 0,0932 Long_Ala*Tipo_Papel_10 Bon - 0,0932 Long_Ala*Tipo_Papel_10 Cartulina + 0,0853 Ancho_Cuerpo*Tipo_Papel_2 Bon - 0,0853 Ancho_Cuerpo*Tipo_Papel_2 Cartulina - 0,0853 Ancho_Cuerpo*Tipo_Papel_4 Bon + 0,0853 Ancho_Cuerpo*Tipo_Papel_4 Cartulina",
+};
+const MT_F = {Long_Ala:"ala", Long_Cuerpo:"cuerpo", Ancho_Cuerpo:"ancho", Tipo_Papel:"papel", Clip:"clip"};
+function parseEq(txt){
+  const parts = txt.split(/ (?=[+-] \d)/), k = parseFloat(parts[0].replace(",", "."));
+  const terms = parts.slice(1).map(pt=>{ const m = pt.match(/^([+-]) (\d+,\d+) (.+)$/); const sign = m[1]==="-"?-1:1, coef = sign*parseFloat(m[2].replace(",", "."));
+    const name = m[3], u = name.lastIndexOf("_"), facs = name.slice(0,u).split("*").map(f=>MT_F[f]), levs = name.slice(u+1).split(" ");
+    return {txt:pt, name, coef, facs, levs}; });
+  return {k, terms};
+}
+const EQ = {m14: parseEq(EQ_TXT.m14), m5: parseEq(EQ_TXT.m5)};
+function termOn(t, c){ return t.facs.every((f,i)=>String(c[f])===t.levs[i]); }
+function renderEcu(){
+  const E = EQ[state.model], c = state.cfg, mid = isMid(c);
+  const on = mid ? [] : E.terms.filter(t=>termOn(t,c));
+  const sum = E.k + on.reduce((a,t)=>a+t.coef,0), p = predict(c).y;
+  $("#ecuHead").innerHTML = `Fórmula ${state.model==="m5"?"<b>simplificada (5 términos)</b>":"<b>completa (14 términos)</b>"}: ${E.terms.length} sumandos más la constante. Tu diseño: <b>${descr(c)}</b>.` +
+    (mid ? ` <br>⚠ Tu diseño tiene una medida media (★). Esta ecuación solo tiene los niveles que se probaron (corto y largo), así que para la medida media el simulador usa la misma fórmula escrita en unidades codificadas (ver “¿Cómo funciona?” → “Para el profesor”).` : "");
+  $("#ecuBox").innerHTML = `Tiempo = <span class="t k">${fN(E.k,4)}</span> ` + E.terms.map(t=>`<span class="t${!mid && termOn(t,c)?" on":""}">${t.txt}</span>`).join(" ");
+  $("#ecuSum").innerHTML = mid ? `<tr><td colspan="2" class="empty">Elige medidas cortas o largas para ver la suma término por término.</td></tr>` :
+    `<tr><td style="text-align:left">Constante</td><td class="num">${fN(E.k,4)}</td></tr>` +
+    on.map(t=>`<tr><td style="text-align:left">${t.name}</td><td class="num">${t.coef<0?"− ":"+ "}${fN(Math.abs(t.coef),4)}</td></tr>`).join("") +
+    `<tr style="background:#E3F6EE"><td style="text-align:left"><b>Suma = tiempo esperado</b></td><td class="num"><b>${fN(sum,4)} s</b></td></tr>` +
+    `<tr><td colspan="2" class="note" style="text-align:left;margin:0">Minitab con todos los decimales: ${fN(p,5)} s. La pequeña diferencia se debe a que la ecuación muestra los coeficientes redondeados a 4 decimales.</td></tr>`;
+}
+
 // ======================= COMPARAR DISEÑOS =======================
 function descr(c){ return `ala ${fN(c.ala, c.ala%1?1:0)}, cuerpo ${fN(c.cuerpo,0)}, ancho ${fN(c.ancho,0)} cm, ${papelTxt(c.papel).toLowerCase().replace("bon","Bon")}, ${clipTxt(c.clip).toLowerCase()}`; }
 function renderCmp(){
@@ -940,6 +1107,9 @@ function renderCmp(){
 
 // ======================= AYUDAS =======================
 const INFO = {
+  trayectoria:["¿Por qué se desvía el helicóptero?","<p>Un helicóptero de papel casi nunca cae perfectamente recto. Las dos causas principales son:</p><ul><li><b>Corriente de aire:</b> una brisa lateral lo empuja hacia un lado a velocidad casi constante. En la ecuación es el término <b>v<sub>aire</sub>·t</b>.</li><li><b>Bamboleo del giro:</b> al girar, el helicóptero describe una pequeña espiral y se balancea de un lado a otro. En la ecuación es el término <b>A·sen(ω·t)</b>.</li></ul><p>En vertical cae casi a <b>velocidad constante</b> (su velocidad terminal, porque las aspas frenan la caída): <b>y(t) = 2 − v·t</b>, con v = 2 m ÷ tiempo de vuelo.</p><p>La línea naranja se dibuja con esa ecuación. El desvío es <b>ilustrativo</b>: en nuestro experimento solo medimos el tiempo. Por eso no cambia el tiempo de vuelo, que sigue saliendo de Minitab. Con “Método mejorado” el viento y el bamboleo bajan a la mitad; con “Sin variación” cae recto.</p>"],
+  tus:["¿Cómo se calcula “Tus resultados”?","<p>Para cada cambio se separan tus lanzamientos en dos grupos: los de la medida larga y los de la corta. El efecto es <b>promedio del grupo largo − promedio del grupo corto</b>. Es el mismo cálculo que hace Minitab para los efectos principales.</p><p>Si al comparar también cambiaste otra cosa (por ejemplo, el papel), los dos efectos se <b>mezclan</b> y el resultado puede salir muy distinto al de Minitab; el simulador te avisa. Con el <b>Experimento completo</b> todas las combinaciones aparecen el mismo número de veces, por eso sus barras salen parecidas a las de Minitab.</p>"],
+  ecu:["¿Cómo se lee la ecuación de Minitab?","<p>Minitab escribe un término por cada nivel. Por ejemplo, <b>−0,2093 Long_Ala_5 + 0,2093 Long_Ala_10</b> quiere decir: si el ala mide 5 cm se resta 0,2093; si mide 10 cm se suma 0,2093.</p><p>En las interacciones, los números después del nombre son los niveles de cada factor en orden: <b>Long_Ala*Tipo_Papel_10 Bon</b> se usa cuando el ala mide 10 cm <b>y</b> el papel es Bon.</p><p>Para un diseño, se suman la constante y los términos que coinciden con sus niveles (en verde). Es la misma fórmula que la versión codificada (±1), solo que escrita de otra forma.</p>"],
   variacion:["¿Qué es la variación entre lanzamientos?","<p>En la vida real, dos lanzamientos del mismo diseño no caen en el mismo tiempo: influyen el aire, cómo se suelta, pequeñas diferencias al armarlo y el cronómetro manual.</p><ul><li><b>Como en el experimento:</b> ±0,19 s, la variación de nuestros 96 lanzamientos (dato de Minitab). Por ejemplo, un diseño dio 1,92 s, 1,28 s y 1,14 s.</li><li><b>Con método mejorado:</b> ±0,10 s, si se soltara con pinza y se midiera con sensor. Es una estimación, no un dato medido.</li><li><b>Sin variación:</b> siempre cae en el tiempo promedio.</li></ul><p>Más detalles en <b>¿Cómo funciona? → ¿Qué son los 3 niveles de variación?</b></p>"],
   modelo:["¿Qué fórmula usar?","<p>Las dos fórmulas salen de Minitab con los <b>mismos 96 lanzamientos</b>.</p><p><b>Completa (14 términos):</b> la que usamos en el informe. Incluye las 5 características y varias combinaciones. Explica el 77,6 % de las diferencias.</p><p><b>Simplificada (5 términos):</b> deja solo lo que influye con claridad: largo del ala, ancho del cuerpo, papel y cómo el papel cambia el efecto del ala y del ancho. El clip y el largo del cuerpo quedan fuera. Explica el 71,9 %.</p><p>La simplificada es más fácil de explicar; la completa se ajusta un poco mejor a los datos. Para el mejor diseño, la completa predice 2,33 s y la simplificada 2,13 s.</p>"],
   ala:["Largo del ala","<p>Las dos aspas de arriba, las que giran. Es lo que <b>más influye</b>: con alas largas el helicóptero gira y frena mejor, y vuela más tiempo.</p><p>En el experimento se probaron 5 cm y 10 cm. La medida de 7,5 cm (★) es una estimación.</p>"],
@@ -966,7 +1136,7 @@ $$("[role=tab]").forEach(b=>b.addEventListener("click", ()=>selectTab(b.dataset.
 resize(); resizePreview(); renderCfg(); renderEff(); renderLog(); requestAnimationFrame(frame);
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
 setVar("real");
-window.__sim = {predict, state, setVar, sigma, launch, scene, step:(ms)=>{ let t=scene.lastNow||1000; for(let i=0;i<ms/16;i++){ t+=16; frameOnce(t); } }};
+window.__sim = {predict, state, setVar, sigma, EQ, renderTus, newTraj, launch, scene, step:(ms)=>{ let t=scene.lastNow||1000; for(let i=0;i<ms/16;i++){ t+=16; frameOnce(t); } }};
 })();
 </script>
 </body>
