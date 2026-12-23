@@ -150,6 +150,21 @@ dialog::backdrop{background:rgba(14,42,71,.45)}
 .qlist{display:flex;gap:8px;flex-wrap:wrap}.qempty{color:var(--muted);font-size:14px}
 .chip{background:#fff;border-radius:12px;padding:6px 10px;font-size:13px;color:var(--ink2);box-shadow:0 1px 3px rgba(14,42,71,.1);line-height:1.2}.chip b{display:block;font-size:17px;color:var(--ink)}
 .chip.new{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+.howto{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:700px){.howto{grid-template-columns:1fr}}
+.howto>div{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:15px;color:var(--ink2);display:flex;gap:10px;align-items:flex-start}
+.howto .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--sun);color:#fff;font-weight:800;display:grid;place-items:center;font-size:14px}
+.retobar{margin-top:12px;border:2px solid var(--sun);border-radius:14px;padding:12px 14px;background:#FFF8F0}
+.retobar.win{border-color:var(--ok);background:#EFFAF5}
+.retobar[hidden]{display:none}
+.rb-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.rb-top b{font-size:16px}
+.rb-goal{color:var(--ink2);font-size:14px;margin:2px 0 8px}
+.dots{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink2);flex-wrap:wrap}
+.dot3{min-width:40px;height:34px;border-radius:999px;border:2px dashed #E0B48A;display:grid;place-items:center;font-size:12px;font-weight:800;color:var(--muted);background:#fff;padding:0 6px}
+.dot3.on{border:2px solid var(--sun);background:var(--sun);color:#fff}
+.rb-last{margin-top:8px;font-size:14px;color:var(--ink)}
+.rb-exit{border:0;background:transparent;color:var(--ink2);text-decoration:underline;font-size:13px;padding:0}
 footer{max-width:1320px;margin:0 auto;padding:4px 18px 26px;color:var(--muted);font-size:13px;text-align:center}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -188,6 +203,7 @@ footer{max-width:1320px;margin:0 auto;padding:4px 18px 26px;color:var(--muted);f
       <button class="info" data-info="variacion" aria-label="¿Qué es la variación real?">?</button>
       <label class="switch"><input type="checkbox" id="cdOn" checked> Cuenta regresiva</label>
     </div>
+    <div class="retobar" id="retoBar" hidden></div>
   </section>
 
   <!-- CONFIGURACIÓN -->
@@ -308,11 +324,16 @@ footer{max-width:1320px;margin:0 auto;padding:4px 18px 26px;color:var(--muted);f
 
     <!-- Retos -->
     <div class="panel" id="tab-retos">
-      <p style="margin-top:0;color:var(--ink2)">Elige un reto y usa lo que aprendiste en <b>¿Qué influye más?</b> para lograrlo con la menor cantidad de lanzamientos. Cada diseño necesita <b>al menos 3 lanzamientos</b> para contar (con la variación real activada).</p>
-      <button class="reto" data-reto="obj" aria-pressed="true"><b>🎯 Tiempo exacto</b><span>Logra que el promedio de un diseño quede en <b id="objT">2,00</b> s (con una tolerancia de 0,05 s). <u id="newObj">Otro objetivo</u></span></button>
-      <button class="reto" data-reto="max" aria-pressed="false"><b>🚀 El que más vuela</b><span>Encuentra un diseño cuyo promedio pase de 2,30 s.</span></button>
-      <button class="reto" data-reto="cheap" aria-pressed="false"><b>💰 Bueno y barato</b><span>Logra un promedio de 1,90 s o más gastando lo menos posible (mira la pestaña Costo).</span></button>
-      <div class="status" id="retoStatus">Aún no hay lanzamientos para este reto.</div>
+      <div class="howto">
+        <div><span class="n">1</span>Toca un reto para empezarlo.</div>
+        <div><span class="n">2</span>Arma tu helicóptero y suéltalo <b>3 veces</b>. Eso es <b>un intento</b>.</div>
+        <div><span class="n">3</span>Si el <b>promedio</b> de esos 3 cumple la meta, ¡ganas! Si no, cambia algo y prueba otra vez.</div>
+      </div>
+      <p class="note" style="margin-top:8px">¿Por qué 3 veces? Porque un solo lanzamiento puede salir alto o bajo por suerte. Igual que en nuestro experimento real, donde cada diseño se lanzó 3 veces.</p>
+      <button class="reto" data-reto="obj" aria-pressed="false"><b>🎯 Tiempo exacto</b><span>Meta: que el promedio quede en <b id="objT">2,00</b> s (puede fallar por 0,05 s como máximo). <u id="newObj">Cambiar el tiempo</u></span></button>
+      <button class="reto" data-reto="max" aria-pressed="false"><b>🚀 El que más vuela</b><span>Meta: un promedio de más de 2,30 s.</span></button>
+      <button class="reto" data-reto="cheap" aria-pressed="false"><b>💰 Bueno y barato</b><span>Meta: un promedio de 1,90 s o más con el diseño más barato posible (mira la pestaña Costo).</span></button>
+      <div class="status" id="retoStatus">Toca un reto para empezar.</div>
     </div>
 
     <!-- Costo -->
@@ -412,7 +433,7 @@ function shoot(c){ const p=predict(c).y; return Math.max(0.5, Math.round((p + (s
 
 // ======================= ESTADO =======================
 const state = { cfg:{ala:10,cuerpo:8,ancho:2,papel:"Bon",clip:"NO"}, variation:true, countdown:true, speed:1,
-  log:[], best:null, reto:{type:"obj", target:2.00, start:0}, exp:null };
+  log:[], best:null, reto:{type:"obj", target:2.00, active:false, cur:[], curKey:null, tries:0, launches:0, last:null, done:false, note:""}, exp:null };
 
 // ======================= DIBUJO DEL HELICÓPTERO =======================
 function paper(c){ return c.papel==="Bon" ? {fill:"#FFFFFF", fill2:"#E9EFF6", line:"#8FA4BC"} : {fill:"#F7D98F", fill2:"#E6BE62", line:"#B8892E"}; }
@@ -620,6 +641,7 @@ function land(now){
   scene.result = {t};
   showResult(t, p, rec && state.log.length>1);
   if (rec && state.log.length>1){ scene.banner = {text:"¡Nuevo récord!", t:now}; confetti(); }
+  retoLanding(entry);
   $("#goBtn").disabled = false;
   renderLog.fresh = true; renderLog(); renderReto();
   setTimeout(()=>{ if (scene.phase==="landed") { scene.phase="idle"; } }, 1400);
@@ -697,7 +719,7 @@ function csv(rows, name){
 }
 $("#dlMine").addEventListener("click", ()=>{ if(!state.log.length) return info("sinDatos");
   csv([["Numero","Ala_cm","Cuerpo_cm","Ancho_cm","Papel","Clip","Tiempo_s","Esperado_s","Variacion_real"], ...state.log.map(r=>[r.n,r.cfg.ala,r.cfg.cuerpo,r.cfg.ancho,r.cfg.papel,r.cfg.clip,r.t,+r.pred.toFixed(4),r.varOn?"Si":"No"])], "mis_lanzamientos.csv"); });
-$("#clrMine").addEventListener("click", ()=>{ if (state.log.length && confirm("¿Borrar todos tus lanzamientos?")) { state.log=[]; state.best=null; state.reto.start=0; renderLog(); renderReto(); } });
+$("#clrMine").addEventListener("click", ()=>{ if (state.log.length && confirm("¿Borrar todos tus lanzamientos?")) { state.log=[]; state.best=null; renderLog(); renderReto(); } });
 
 // ======================= QUÉ INFLUYE =======================
 const EFF = [
@@ -764,25 +786,60 @@ $("#dlExp").addEventListener("click", ()=>{ if(!state.exp) return;
 const cost = c=>{ const area = 2*c.ala*2.5 + 3*c.ancho*c.cuerpo; const pr = c.papel==="Bon"? +$("#pBon").value : +$("#pCart").value; return {area, unit: area/623.7*pr + (c.clip==="SI"? +$("#pClip").value : 0)}; };
 const money = v=>"$"+v.toFixed(4).replace(".",",");
 const cheapRef = ()=>{ let m=Infinity; for (const a of [5,10]) for (const b of [4,8]) for (const c of [2,4]) for (const d of ["Bon","Cartulina"]) for (const e of ["NO","SI"]) { const g={ala:a,cuerpo:b,ancho:c,papel:d,clip:e}; if (predict(g).y>=1.90) m=Math.min(m,cost(g).unit); } return m; };
+const RETOS = {
+  obj:  {name:"🎯 Tiempo exacto", goal:()=>`Meta: promedio de ${f2(state.reto.target)} s (± 0,05 s)`},
+  max:  {name:"🚀 El que más vuela", goal:()=>"Meta: promedio de más de 2,30 s"},
+  cheap:{name:"💰 Bueno y barato", goal:()=>"Meta: promedio de 1,90 s o más, con el diseño más barato"},
+};
+function exitReto(){ state.reto.active=false; $$(".reto").forEach(x=>x.setAttribute("aria-pressed", false)); renderReto(); }
+function startReto(type){
+  Object.assign(state.reto, {type, active:true, cur:[], curKey:null, tries:0, launches:0, last:null, done:false, note:""});
+  $$(".reto").forEach(x=>x.setAttribute("aria-pressed", x.dataset.reto===type)); renderReto();
+  $(".scene-card").scrollIntoView({behavior:"smooth", block:"start"});
+}
 $$(".reto").forEach(b=>b.addEventListener("click", e=>{
   if (e.target.id==="newObj"){ state.reto.target = Math.round((1.5+Math.random()*0.7)*20)/20; $("#objT").textContent = f2(state.reto.target); }
-  state.reto.type = b.dataset.reto; state.reto.start = state.log.length;
-  $$(".reto").forEach(x=>x.setAttribute("aria-pressed", x===b)); renderReto();
+  startReto(b.dataset.reto);
 }));
+document.addEventListener("click", e=>{ if (e.target.closest && e.target.closest(".rb-exit")) exitReto(); });
+// Se llama cada vez que el helicóptero toca el piso
+function retoLanding(entry){
+  const R = state.reto; if (!R.active || R.done) return;
+  if (!entry.varOn){ R.note = "Este lanzamiento no contó porque la Variación real está apagada. Actívala para jugar."; return; }
+  R.note = "";
+  const k = key(entry.cfg);
+  if (R.curKey !== k){ if (R.cur.length) R.note = "Cambiaste el diseño, así que el intento empezó de nuevo."; R.cur = []; R.curKey = k; }
+  R.cur.push(entry.t); R.launches++;
+  if (R.cur.length < 3) return;
+  const avg = mean(R.cur); R.tries++;
+  let pass = false, why = "";
+  if (R.type==="obj"){ const d = Math.abs(avg-R.target); pass = d<=0.05; why = pass? "" : (avg<R.target? `Te faltaron ${f2(R.target-avg)} s. Prueba algo que vuele más.` : `Te pasaste por ${f2(avg-R.target)} s. Prueba algo que vuele menos.`); }
+  else if (R.type==="max"){ pass = avg>2.30; why = pass? "" : `Te faltaron ${f2(Math.max(0.01, 2.30-avg))} s. Pista: mira la pestaña “¿Qué influye más?”.`; }
+  else { const c = cost(entry.cfg).unit, ok = avg>=1.90, cheap = c<=cheapRef()*1.001; pass = ok && cheap;
+    why = pass? "" : !ok ? "No llegó a 1,90 s. Busca un diseño que vuele más." : `Sí llegó a 1,90 s, pero cuesta ${money(c)}. Hay un diseño más barato que también lo logra.`; }
+  R.last = {avg, pass, why, times:[...R.cur]}; R.cur = [];
+  if (pass){ R.done = true; scene.banner = {text:"¡Reto logrado!", t:performance.now()}; confetti(); }
+}
 function renderReto(){
-  const R = state.reto, L = state.log.slice(R.start).filter(r=>r.varOn), st = $("#retoStatus");
-  const groups = {}; L.forEach(r=>{(groups[key(r.cfg)] ||= {cfg:r.cfg,t:[]}).t.push(r.t);});
-  const ok3 = Object.values(groups).filter(g=>g.t.length>=3).map(g=>({...g,m:mean(g.t)}));
-  const used = state.log.length - R.start;
-  let win = null, best = null, msg;
-  if (R.type==="obj"){ ok3.forEach(g=>{ const d=Math.abs(g.m-R.target); if(!best||d<best.d) best={...g,d}; }); if(best&&best.d<=0.05) win=best;
-    msg = best? `Lo más cerca: ${f2(best.m)} s (a ${f2(best.d)} s del objetivo).` : ""; }
-  else if (R.type==="max"){ ok3.forEach(g=>{ if(!best||g.m>best.m) best=g; }); if(best&&best.m>2.30) win=best; msg = best? `Mejor promedio hasta ahora: ${f2(best.m)} s.` : ""; }
-  else { ok3.filter(g=>g.m>=1.90).forEach(g=>{ const c=cost(g.cfg).unit; if(!best||c<best.c) best={...g,c}; }); if(best && best.c<=cheapRef()*1.001) win=best;
-    msg = best? `Diseño más barato que llegó a 1,90 s: ${money(best.c)} por helicóptero.` : ""; }
-  if (!state.variation){ st.className="status"; st.textContent="Activa la “Variación real” para que el reto cuente (sin variación sería demasiado fácil)."; return; }
-  if (win){ const c=win.cfg; st.className="status win"; st.innerHTML = `🎉 ¡Reto logrado en ${used} lanzamientos! Diseño: ala ${cmTxt(c.ala)}, cuerpo ${cmTxt(c.cuerpo)}, ancho ${cmTxt(c.ancho)}, ${papelTxt(c.papel)}, ${clipTxt(c.clip).toLowerCase()} · promedio ${f2(win.m)} s.`; return; }
-  st.className="status"; st.textContent = used? `Llevas ${used} lanzamientos en este reto. ${msg || "Recuerda: cada diseño necesita al menos 3 lanzamientos."}` : "Aún no hay lanzamientos para este reto. ¡Empieza a soltar helicópteros!";
+  const R = state.reto, bar = $("#retoBar"), st = $("#retoStatus");
+  if (!R.active){ bar.hidden = true; st.className="status"; st.textContent = "Toca un reto para empezar."; return; }
+  const meta = RETOS[R.type];
+  let body;
+  if (R.done){
+    const L = R.last;
+    body = `<div class="rb-last">✅ <b>¡Lo lograste!</b> Promedio ${f2(L.avg)} s (${L.times.map(f2).join(" · ")} s) en ${R.tries} intento${R.tries>1?"s":""} (${R.launches} lanzamientos). Toca otro reto para seguir jugando.</div>`;
+  } else {
+    const n = R.cur.length;
+    const dots = [0,1,2].map(i=>`<span class="dot3 ${i<n?"on":""}">${i<n? f2(R.cur[i])+" s" : i+1}</span>`).join("");
+    const msg = n===0 ? "Suelta tu helicóptero para empezar el intento." : `Lanzamiento ${n} de 3 con este diseño. Promedio por ahora: <b>${f2(mean(R.cur))} s</b>`;
+    body = `<div class="dots">${dots}<span>${msg}</span></div>`;
+    if (R.last) body += `<div class="rb-last">Intento ${R.tries}: promedio <b>${f2(R.last.avg)} s</b> ❌ ${R.last.why}</div>`;
+    if (R.note) body += `<div class="rb-last" style="color:#8A4B00">⚠ ${R.note}</div>`;
+    if (!state.variation) body += `<div class="rb-last" style="color:#8A4B00">⚠ Activa la “Variación real” para que tus lanzamientos cuenten.</div>`;
+  }
+  const html = `<div class="rb-top"><b>Reto: ${meta.name}</b><button class="rb-exit">Salir del reto</button></div><div class="rb-goal">${meta.goal()}</div>${body}`;
+  bar.hidden = false; bar.className = "retobar"+(R.done?" win":""); bar.innerHTML = html;
+  st.className = "status"+(R.done?" win":""); st.innerHTML = html;
 }
 
 // ======================= COSTO =======================
