@@ -28,6 +28,7 @@ header::after{content:"";position:absolute;right:-60px;top:-60px;width:260px;hei
 .logo{width:48px;height:48px;border-radius:14px;background:#fff;display:grid;place-items:center;flex:none;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 header h1{margin:0;font-size:clamp(20px,3vw,28px);font-weight:800;letter-spacing:-.01em}
 header p{margin:2px 0 0;color:#CFE0F3;font-size:15px}
+header p.authors{margin-top:6px;font-size:13px;color:#A9C6E6;letter-spacing:.01em}
 .hbtn{margin-left:auto;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:8px 14px;white-space:nowrap}
 .hbtn:hover{background:rgba(255,255,255,.24)}
 
@@ -170,7 +171,9 @@ dialog::backdrop{background:rgba(14,42,71,.45)}
 .field.off{opacity:.55}
 .field.off .lbl{flex-wrap:wrap}.field.off .lbl::after{content:"no cambia el tiempo en esta fórmula";font-weight:500;font-size:12px;color:var(--muted);flex-basis:100%}
 .pill.m{background:#FFF1DE;color:#B85A00}
-footer{max-width:1320px;margin:0 auto;padding:4px 18px 26px;color:var(--muted);font-size:13px;text-align:center}
+footer{max-width:1320px;margin:0 auto;padding:16px 18px 28px;color:var(--muted);font-size:13px;text-align:center;line-height:1.7;border-top:1px solid var(--line)}
+footer .f-title{font-weight:800;color:var(--ink);font-size:14px}
+footer .f-authors{color:var(--ink2);font-size:14px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -183,6 +186,7 @@ footer{max-width:1320px;margin:0 auto;padding:4px 18px 26px;color:var(--muted);f
     <div>
       <h1>Laboratorio Virtual: Helicóptero de Papel</h1>
       <p>Arma tu helicóptero, suéltalo desde 2 metros y descubre cuánto tiempo vuela.</p>
+      <p class="authors">Grupo 5 · Gálvez Ángel · Anchundia Michael · Bustillos Dennys · Tasinchana Melvin</p>
     </div>
     <button class="hbtn" id="howBtn">¿Cómo funciona?</button>
   </div>
@@ -436,7 +440,12 @@ Falta de ajuste: p = 0,242 · Rango del 95 %: predicción ± 1,9867 · √(S² +
     </div>
   </section>
 </main>
-<footer>Diseño Mecatrónico · Experimento del helicóptero de papel · Datos: 96 lanzamientos desde 2 m analizados en Minitab</footer>
+<footer>
+  <div class="f-title">Laboratorio Virtual: Helicóptero de Papel</div>
+  <div class="f-authors"><b>Autores (Grupo 5):</b> Gálvez Ángel · Anchundia Michael · Bustillos Dennys · Tasinchana Melvin</div>
+  <div>Diseño Mecatrónico · 8.º semestre · Universidad de las Fuerzas Armadas ESPE · Diciembre 2026</div>
+  <div>Datos: 96 lanzamientos reales desde 2 m, analizados en Minitab</div>
+</footer>
 
 <dialog id="dlg"><div class="dlg"><h3 id="dlgT"></h3><div id="dlgB"></div><button class="btn close" id="dlgC">Entendido</button></div></dialog>
 
